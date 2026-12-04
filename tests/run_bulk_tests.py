@@ -383,6 +383,75 @@ def several(root):
     check('not-active message in Spanish', 'no es un usuario activo de TST2' in out, out)
 
 
+def notes_text(p):
+    out = ''
+    for f in sorted(os.listdir(p)):
+        if f.startswith('Notes_'):
+            with io.open(os.path.join(p, f), encoding='utf-8-sig') as h:
+                out += h.read()
+    return out
+
+
+def tagging(root):
+    """Change tag (1.7): the note gets only the chosen tag."""
+    p = fresh_fixture(root)
+    out = run(['settag', p, '3', 'MRK', '2', '--keys', 'bn01,bn04,bn06'])
+    s = summary(out)
+    check('change tag: bn01 (To Do) and bn04 (Claridad + Preguntas) changed, bn06 already only Claridad skipped',
+          s['DONE'] == '2' and s['SKIPPED'] == '1' and s['NOTCONFIRMED'] == '0' and s['FAILED'] == '0', out)
+    check('change tag: results name the tag', 'now have the tag Claridad' in out and 'already had only that tag' in out, out)
+    after = rows(run(['list', p, 'MRK', '2']))
+    check('change tag: each now has only Claridad (3)',
+          after['bn01'][9] == '3' and after['bn04'][9] == '3' and after['bn06'][9] == '3',
+          str([after[k][9] for k in ('bn01', 'bn04', 'bn06')]))
+    check('change tag: the comment added says what changed', 'Tag changed to Claridad.' in notes_text(p))
+    check('change tag: the notes changed are marked read', after['bn01'][13] == 'read' and after['bn04'][13] == 'read'
+          and s['READNOTMARKED'] == '0', str(after['bn04']))
+    check('change tag: filter by the new tag finds them', keys(run(['list', p, 'MRK', '2', '--tag', '3'])) == ['bn01', 'bn04', 'bn06'])
+    out = run(['settag', p, '1', 'MRK', '2', '--keys', 'bn01', '--comment', 'Back to the list.'])
+    check('change tag back to To Do, with the user\'s own comment',
+          summary(out)['DONE'] == '1' and rows(run(['list', p, 'MRK', '2']))['bn01'][9] == '1'
+          and 'Back to the list.' in notes_text(p), out)
+    # Paratext's own CommentThread.TagIds on the files written (needs Paratext 9 installed).
+    oracle = os.path.join(HERE, 'tags_oracle.ps1')
+    if os.path.isfile(r'C:\Program Files\Paratext 9\ParatextData.dll'):
+        # 64-bit PowerShell (ParatextData is 64-bit); a 32-bit Python sees it as Sysnative.
+        ps = os.path.join(os.environ.get('SystemRoot', r'C:\Windows'), 'Sysnative', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+        if not os.path.isfile(ps):
+            ps = 'powershell'
+        r = subprocess.run([ps, '-ExecutionPolicy', 'Bypass', '-File', oracle, '-Projects', p],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        text = r.stdout.decode('utf-8', 'replace')
+        check('change tag: Paratext\'s own TagIds agree with the files written', ', 0 differences' in text, text)
+
+    p = fresh_fixture(root)
+    out = run(['settag', p, '2', 'ACT', '2', '--status', 'all', '--keys', 'bn12,bn13,FIX_palabra,BT_logos'])
+    s = summary(out)
+    check('change tag: conflict, Wordlist and Biblical Terms notes are left alone',
+          s['DONE'] == '1' and s['CANNOTTAG'] == '3' and 'keep their tags' in out, out)
+    after = rows(run(['list', p, 'ACT', '2', '--status', 'all']))
+    check('...their tags unchanged, the ordinary note changed',
+          after['bn13'][9] == 'C-1' and after['FIX_palabra'][9] == '-2' and after['BT_logos'][9] == '-3' and after['bn12'][9] == '2',
+          str([after[k][9] for k in ('bn12', 'bn13', 'FIX_palabra', 'BT_logos')]))
+
+    p = fresh_fixture(root)
+    before = notes_text(p)
+    out = run(['settag', p, '2', 'MRK', '2', '--keys', 'bn01'], {'BN_NOSETTAG': '1'})
+    check('change tag in a Paratext that does not allow it: nothing changed',
+          summary(out)['NOSETTAG'] == 'True' and summary(out)['DONE'] == '0' and 'does not let the tool change the tags' in out
+          and notes_text(p) == before, out)
+    out = run(['settag', p, '2', 'MRK', '2', '--keys', 'bn01'], {'BN_NOLOCK': 'FIX'})
+    check('change tag as an observer: nothing changed', 'Nothing was changed' in out and notes_text(p) == before, out)
+    out = run(['settag', p, '2', 'MRK', '2', '--keys', 'bn01,bn05'], {'BN_TAGLOST': 'MRK 2:1'})
+    s = summary(out)
+    check('change tag not kept by Paratext is caught by the read-back', s['DONE'] == '2' and s['NOTCONFIRMED'] == '1', out)
+    out = run(['settag', p, '3', 'MRK', '2', '--keys', 'bn05'], {'BN_LANG': 'es'})
+    check('change tag: Spanish results and comment', 'tienen ahora la etiqueta Claridad' in out
+          and 'Etiqueta cambiada a Claridad.' in notes_text(p), out)
+    out = run(['settag', p, '2', 'MRK', '2', '--keys', 'bn06'], {'BN_LANG': 'fr'})
+    check('change tag: French results', "ont maintenant l'étiquette Preguntas" in out, out)
+
+
 def real_project(root):
     p = os.path.join(root, 'PDT15')
     if os.path.isdir(p):
@@ -414,6 +483,7 @@ def main():
         reading(root)
         marking(root)
         several(root)
+        tagging(root)
         real_project(root)
     finally:
         shutil.rmtree(root, ignore_errors=True)

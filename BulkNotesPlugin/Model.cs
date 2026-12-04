@@ -57,6 +57,14 @@ namespace BulkNotes
         /// between projects); null when the tags are unknown.</summary>
         public List<string> TagNames;
 
+        /// <summary>Change tag leaves these notes alone (1.7): conflict notes (their only tag is
+        /// Conflict), Wordlist and Biblical Terms notes (their built-in tag ties them to that tool),
+        /// and notes whose tags are unknown.</summary>
+        public bool TagsFixed
+        {
+            get { return Tags == null || IsConflict || IsWordlistOrBiblicalTerm; }
+        }
+
         /// <summary>The tag names as one text, "" when unknown.</summary>
         public string TagText
         {
@@ -205,6 +213,10 @@ namespace BulkNotes
         /// <summary>Marks a note read or unread for the current user only (no lock: the read status is
         /// per user, outside the project, and not shared by Send/Receive). Throws on failure.</summary>
         void SetRead(NoteThread thread, bool read);
+        /// <summary>True when a note's tags can be changed here. The plugin API has no tags, so the
+        /// Paratext provider sets them on the new comment by reflection, as Paratext's Notes window
+        /// does (the user's choice, 1.7); checked on one of the notes to change.</summary>
+        bool CanChangeTags(NoteThread sample);
         /// <summary>Moves the project's text window (or a new one) to the verse.</summary>
         void GoTo(int book, int chapter, int verse);
     }
@@ -216,6 +228,9 @@ namespace BulkNotes
         void Resolve(NoteThread thread, string comment);
         /// <summary>Adds a comment that assigns the note to the user ("" = nobody). Throws on failure.</summary>
         void Assign(NoteThread thread, string user, string comment);
+        /// <summary>Adds a comment that adds the tag and removes the others (1.7): afterwards the note's
+        /// only tag is tagId. remove = the note's tags other than tagId. Throws on failure.</summary>
+        void SetTag(NoteThread thread, int tagId, IList<int> remove, string comment);
         /// <summary>Tells Paratext's windows that the notes changed.</summary>
         void SendNotifications();
     }

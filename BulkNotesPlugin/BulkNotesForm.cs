@@ -9,8 +9,8 @@ namespace BulkNotes
 {
     /// <summary>
     /// Lists the notes of a verse, a chapter, a book or the whole project, of one or several
-    /// projects, filtered by status, read, author, assignment, date, words and tag, and resolves or
-    /// assigns the notes the user ticks.
+    /// projects, filtered by status, read, author, assignment, date, words and tag, and resolves,
+    /// assigns or (one project at a time) retags the notes the user ticks.
     /// </summary>
     public sealed class BulkNotesForm : Form
     {
@@ -93,6 +93,8 @@ namespace BulkNotes
         private readonly Button btnResolve = new Button();
         private readonly ComboBox cboAssignTo = new ComboBox();
         private readonly Button btnAssign = new Button();
+        private readonly ComboBox cboSetTag = new ComboBox();
+        private readonly Button btnSetTag = new Button();
         private readonly Button btnClose = new Button();
         private readonly Label lblResults = new Label();
         private readonly TextBox txtResults = new TextBox();
@@ -137,8 +139,10 @@ namespace BulkNotes
             table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
             for (int i = 0; i < 15; i++) table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             table.RowStyles[7] = new RowStyle(SizeType.Percent, 55f);
-            table.RowStyles[10] = new RowStyle(SizeType.Percent, 25f);
-            table.RowStyles[14] = new RowStyle(SizeType.Percent, 20f);
+            // Comments 20, results 25 (1.7: the Change tag group takes a line of its own when the
+            // window is narrow, and the results box had become too small).
+            table.RowStyles[10] = new RowStyle(SizeType.Percent, 20f);
+            table.RowStyles[14] = new RowStyle(SizeType.Percent, 25f);
 
             boldFont = new Font(Font, FontStyle.Bold);
 
@@ -369,6 +373,10 @@ namespace BulkNotes
             SetupCombo(cboAssignTo, "AssignTo", 190);
             SetupButton(btnAssign, string.Format(s.AssignButton, 0), "Assign");
             btnAssign.Font = new Font(Font, FontStyle.Bold);
+            // Change tag (a user's request, 1.7): one project at a time (FillSetTag).
+            SetupCombo(cboSetTag, "SetTagTo", 160);
+            SetupButton(btnSetTag, string.Format(s.SetTagButton, 0), "SetTag");
+            btnSetTag.Font = boldFont;
             SetupButton(btnClose, s.Close, "Close");
             actions.Controls.Add(NewLabel(s.CommentLabel));
             actions.Controls.Add(txtComment);
@@ -376,8 +384,20 @@ namespace BulkNotes
             actions.Controls.Add(NewLabel(s.AssignToLabel));
             actions.Controls.Add(cboAssignTo);
             actions.Controls.Add(btnAssign);
+            // Label, list and button stay together: when the row is too narrow the group moves to the
+            // next line as a whole.
+            var tagGroup = new FlowLayoutPanel();
+            tagGroup.AutoSize = true;
+            tagGroup.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            tagGroup.WrapContents = false;
+            tagGroup.Margin = new Padding(0);
+            tagGroup.Controls.Add(NewLabel(s.SetTagLabel));
+            tagGroup.Controls.Add(cboSetTag);
+            tagGroup.Controls.Add(btnSetTag);
+            actions.Controls.Add(tagGroup);
             btnResolve.Click += delegate { RunOnTicked(BulkAction.Resolve); };
             btnAssign.Click += delegate { RunOnTicked(BulkAction.Assign); };
+            btnSetTag.Click += delegate { RunOnTicked(BulkAction.SetTag); };
             btnClose.Click += delegate { Close(); };
 
             lblResults.AutoSize = true;
@@ -692,6 +712,7 @@ namespace BulkNotes
             lblWarning.Visible = lblWarning.Text.Length > 0;
             FillTags();
             FillAssignTo();
+            FillSetTag();
             FillBooks();
         }
 
@@ -742,6 +763,26 @@ namespace BulkNotes
             for (int i = 0; i < cboAssignTo.Items.Count; i++)
                 if (before != null && ((PersonItem)cboAssignTo.Items[i]).Value == before) pick = i;
             cboAssignTo.SelectedIndex = pick;
+        }
+
+        /// <summary>The tags a note can be given (1.7): the project's own tags (commentTags.xml, To Do
+        /// included), not the built-in Conflict, Spelling and Biblical term tags, which belong to
+        /// Paratext's own tools. Only with one project ticked (tag ids differ between projects) and
+        /// its tags known; otherwise the list is empty and the button explains why.</summary>
+        private void FillSetTag()
+        {
+            var item = cboSetTag.SelectedItem as TagInfo;
+            int before = item != null ? item.Id : 0;
+            cboSetTag.Items.Clear();
+            IList<TagInfo> tags = projects.Count == 1 ? tagLists[projects[0]] : null;
+            if (tags != null)
+                foreach (TagInfo t in tags)
+                    if (t.Id > 0) cboSetTag.Items.Add(t);
+            int pick = cboSetTag.Items.Count > 0 ? 0 : -1;
+            for (int i = 0; i < cboSetTag.Items.Count; i++)
+                if (((TagInfo)cboSetTag.Items[i]).Id == before) pick = i;
+            cboSetTag.SelectedIndex = pick;
+            cboSetTag.Enabled = cboSetTag.Items.Count > 0;
         }
 
         /// <summary>
@@ -1189,9 +1230,12 @@ namespace BulkNotes
             btnMarkRead.Text = string.Format(s.MarkReadButton, n);
             btnMarkUnread.Text = string.Format(s.MarkUnreadButton, n);
             btnAssign.Text = string.Format(s.AssignButton, n);
+            btnSetTag.Text = string.Format(s.SetTagButton, n);
             bool canEdit = projects.Any(p => p.CanEditNotes);
             btnResolve.Enabled = canEdit;
             btnAssign.Enabled = canEdit;
+            // Left on with several projects, so a click can say why it cannot be done.
+            btnSetTag.Enabled = canEdit;
         }
 
         private void TickAll(bool on)
@@ -1235,6 +1279,7 @@ namespace BulkNotes
                 return;
             }
             string user = null;
+            TagInfo tag = null;
             string question;
             string where = Names(projects.Where(p => notes.Any(t => t.Project == p)));
             if (action == BulkAction.Resolve)
@@ -1243,6 +1288,19 @@ namespace BulkNotes
                 question = string.Format(s.ConfirmMarkRead, notes.Count, where);
             else if (action == BulkAction.MarkUnread)
                 question = string.Format(s.ConfirmMarkUnread, notes.Count, where);
+            else if (action == BulkAction.SetTag)
+            {
+                string why = projects.Count > 1 ? s.SetTagOneProject
+                    : tagLists[projects[0]] == null ? s.SetTagNoTags : null;
+                tag = cboSetTag.SelectedItem as TagInfo;
+                if (why == null && tag == null) return;
+                if (why != null)
+                {
+                    MessageBox.Show(this, why, s.Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                question = string.Format(s.ConfirmSetTag, notes.Count, where, tag.Name);
+            }
             else
             {
                 var item = cboAssignTo.SelectedItem as PersonItem;
@@ -1255,8 +1313,11 @@ namespace BulkNotes
             string comment = readOnly ? "" : txtComment.Text.Trim();
             if (comment.Length > 0) question += "\n\n" + string.Format(s.ConfirmComment, comment);
             else if (action == BulkAction.Assign) question += "\n\n" + string.Format(s.ConfirmComment, BulkRunner.AssignText(s, user));
-            int already = notes.Count(t => BulkRunner.NeedsNoChange(t, action, user));
+            else if (action == BulkAction.SetTag) question += "\n\n" + string.Format(s.ConfirmComment, string.Format(s.SetTagComment, tag.Name));
+            int fixedTags = action == BulkAction.SetTag ? notes.Count(t => t.TagsFixed) : 0;
+            int already = notes.Count(t => !(action == BulkAction.SetTag && t.TagsFixed) && BulkRunner.NeedsNoChange(t, action, user, tag));
             if (already > 0) question += "\n\n" + string.Format(s.ConfirmSkip, already);
+            if (fixedTags > 0) question += "\n\n" + string.Format(s.ConfirmCannotTag, fixedTags);
             if (MessageBox.Show(this, question, s.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 return;
 
@@ -1268,7 +1329,7 @@ namespace BulkNotes
                 int bookNum, chapter;
                 bool place = ReadArgs(out bookNum, out chapter);
                 List<BulkReport> reports = BulkRunner.RunAll(action, notes, user, comment, s,
-                    p => place ? NoteReader.Read(new[] { p }, bookNum, chapter, true, tagLists, null) : null);
+                    p => place ? NoteReader.Read(new[] { p }, bookNum, chapter, true, tagLists, null) : null, tag);
                 txtResults.Text = BulkRunner.DescribeAll(reports, s);
                 if (!readOnly && reports.Any(r => r.Done.Count > 0)) txtComment.Text = "";
             }

@@ -19,6 +19,9 @@
    12. Mark as read (1.5): Unread + Status All, Tick all, "Mark ticked as read", Yes: the list
        empties, no comment is written, the read-status file gets the notes; an observer can too.
        Then (1.6) Tick all, "Mark ticked as unread", Yes: all 7 unread again.
+   13. Change tag (1.7): the tag list has the project's own tags only; Tick all, Claridad, Yes:
+       4 notes get TagAdded 3 (MRK 2:14 already had only Claridad), the Tag filter finds all 5.
+       With two projects (in scenario 11) the list is empty and the button says why.
   The mouse is never moved: clicks and choices are posted to the test window only.
 
 .EXAMPLE
@@ -140,6 +143,8 @@ $clearText = T '^Clear filters$' '^Quitar filtros$' '^Enlever les filtres$'
 $resolveText = T '^Resolve ticked \(' '^Resolver marcadas \(' "^R$([char]0xE9)soudre les coch$([char]0xE9)es \("
 $markReadText = T '^Mark ticked as read \(' "^Marcar las marcadas como le$([char]0xED)das \(" "^Marquer les coch$([char]0xE9)es comme lues \("
 $markUnreadText = T '^Mark ticked as unread \(' "^Marcar las marcadas como no le$([char]0xED)das \(" "^Marquer les coch$([char]0xE9)es comme non lues \("
+$assignText = T '^Assign ticked \(' '^Asignar marcadas \(' "^Attribuer les coch$([char]0xE9)es \("
+$setTagText = T '^Change tag of ticked \(' '^Cambiar etiqueta de marcadas \(' "^Changer l'$([char]0xE9)tiquette des coch$([char]0xE9)es \("
 $tickAllText = T '^Tick all listed$' '^Marcar todas las mostradas$' '^Cocher toutes les notes affich'
 
 # ------------------------------------------------------------ the project copy
@@ -303,7 +308,8 @@ function SetText($name, $text) {
 }
 function GetText($name) { [BnWin]::GetText((Edit $name)) }
 function Results { GetText 'Results' }
-function AnswerYes {
+function AnswerYes { AnswerButton "^&?(Yes|S$([char]0xED)|Oui)$" }
+function AnswerButton($buttonPattern) {
     $byTitle = New-Object Windows.Automation.PropertyCondition ($AE::NameProperty, $title)
     $dialog = $null
     for ($i = 0; $i -lt 30 -and -not $dialog; $i++) {
@@ -315,7 +321,7 @@ function AnswerYes {
     $text = (@($dialog.FindAll($Scope::Descendants, [Windows.Automation.Condition]::TrueCondition)) |
         ForEach-Object { $_.Current.Name }) -join ' '
     $yes = @($dialog.FindAll($Scope::Descendants, [Windows.Automation.Condition]::TrueCondition)) |
-        Where-Object { $_.Current.Name -match "^&?(Yes|S$([char]0xED)|Oui)$" } | Select-Object -First 1
+        Where-Object { $_.Current.Name -match $buttonPattern } | Select-Object -First 1
     [BnWin]::PressButton([IntPtr]$yes.Current.NativeWindowHandle)
     Start-Sleep -Milliseconds 1500
     $text
@@ -473,8 +479,7 @@ Shot '5_resolved.png'
 Press $tickAllText
 Choose 'AssignTo' '^Rosa Admin$'
 SetText 'Comment' 'Por favor revise.'
-$assignBtn = All | Where-Object { $_.Current.Name -match '\(3\)$' } | Select-Object -Last 1
-[BnWin]::PressButton([IntPtr]$assignBtn.Current.NativeWindowHandle)
+Press ($assignText + '3\)$')
 $question = AnswerYes
 Check 'confirmation shows the comment' ($question -match 'Por favor revise') $question
 $w = @(Written | Where-Object { $_.AssignedUser -eq 'Rosa Admin' })
@@ -589,9 +594,13 @@ Choose 'Tag' '^Preguntas$'
 Check 'tag by name across the projects (ids differ): 3 notes' ((Counts)[1] -eq 3) (CountsText)
 Shot '11_two_projects.png'
 Press $tickAllText
+# Change tag (1.7) is for one project at a time: no tags to choose, and the button says why.
+Check 'two projects: no tag to change to' ([BnWin]::ComboCount((Combo 'SetTagTo')) -eq 0) ''
+Press ($setTagText + '3\)$')
+$msg = AnswerButton '^(OK|Aceptar)$'
+Check 'two projects: Change tag explains one project at a time' ($msg -match (T 'one project at a time' 'un proyecto a la vez' 'un seul projet') -and @(Written).Count -eq 0) $msg
 Choose 'AssignTo' '^Beto Segundo$'
-$assignBtn = All | Where-Object { $_.Current.Name -match '\(3\)$' } | Select-Object -Last 1
-[BnWin]::PressButton([IntPtr]$assignBtn.Current.NativeWindowHandle)
+Press ($assignText + '3\)$')
 $question = AnswerYes
 $res = Results
 Check 'assign: TST2 note assigned, FIX notes skipped (Beto is not active in FIX)' ($res -match 'TST2' -and $res -match (T 'not an active user of FIX' 'no es un usuario activo de FIX' "n'est pas un utilisateur actif de FIX")) $res
@@ -630,6 +639,28 @@ ChooseIndex 'Read' 1
 Check 'mark unread: all 7 unread' ((Counts)[1] -eq 7) (CountsText)
 ChooseIndex 'Read' 0
 ChooseIndex 'Status' 0
+CloseWindow | Out-Null
+
+# ------------------------------------------------------------ 13. change tag (1.7)
+FreshProjects
+Launch $null
+$h = Combo 'SetTagTo'
+$tagItems = @(0..([BnWin]::ComboCount($h) - 1) | ForEach-Object { [BnWin]::ComboItem($h, $_) })
+Check 'change tag: the project''s own tags only (no Conflict, Spelling, Biblical term)' (($tagItems -join '|') -eq 'To Do|Preguntas|Claridad') ($tagItems -join '|')
+Choose 'SetTagTo' '^Claridad$'
+Press $tickAllText
+Press ($setTagText + '5\)$')
+$question = AnswerYes
+# UI Automation gives only the message's first line.
+Check 'change tag: the confirmation names 5 notes and the tag' ($question -match '5' -and $question -match 'Claridad') $question
+$w = @(Written | Where-Object { $_.TagAdded -eq '3' })
+Check 'change tag: 4 comments with TagAdded 3 written' ($w.Count -eq 4) "$($w.Count)"
+Check 'change tag: MRK 2:5 loses Preguntas (TagRemoved 2)' (@($w | Where-Object { $_.VerseRef -eq 'MRK 2:5' -and $_.TagRemoved -eq '2' }).Count -eq 1) ''
+Check 'change tag: results say 4, and 1 already had only that tag' ((Results) -match '^4 ' -and (Results) -match (T '1 note\(s\) already had only' '1 nota\(s\) ya ten' '1 note\(s\) n''avaient')) (Results)
+Choose 'Tag' '^Claridad$'
+Check 'change tag: the Tag filter finds all 5' ((Counts)[1] -eq 5) (CountsText)
+Shot '13_change_tag.png'
+ChooseIndex 'Tag' 0
 CloseWindow | Out-Null
 
 "$failures failure(s)"

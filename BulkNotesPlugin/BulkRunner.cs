@@ -12,6 +12,8 @@ namespace BulkNotes
         MarkRead,
         /// <summary>Marks the notes unread for the current user (1.6).</summary>
         MarkUnread,
+        /// <summary>Gives the notes one tag, removing their others (1.7; one project at a time).</summary>
+        SetTag,
     }
 
     public sealed class BulkReport
@@ -21,6 +23,8 @@ namespace BulkNotes
         public BulkAction Action;
         /// <summary>For Assign: the user ("" = nobody).</summary>
         public string User;
+        /// <summary>For SetTag: the tag the notes get.</summary>
+        public TagInfo Tag;
         /// <summary>The notes changed (references).</summary>
         public readonly List<string> Done = new List<string>();
         /// <summary>Keys of the notes changed, to check them afterwards.</summary>
@@ -38,30 +42,41 @@ namespace BulkNotes
         public bool NoLock;
         /// <summary>MarkRead/MarkUnread: this Paratext does not let the tool change the read status; nothing was changed.</summary>
         public bool NoMarkRead;
-        /// <summary>Resolve/Assign: how many of the notes changed could not then be marked read (1.6).</summary>
+        /// <summary>SetTag: this Paratext does not let the tool change tags; nothing was changed.</summary>
+        public bool NoSetTag;
+        /// <summary>SetTag: conflict, Wordlist and Biblical Terms notes, whose tags are left alone.</summary>
+        public readonly List<string> CannotTag = new List<string>();
+        /// <summary>Resolve/Assign/SetTag: how many of the notes changed could not then be marked read (1.6).</summary>
         public int ReadNotMarked;
         /// <summary>The changes were not read back (Check was not run).</summary>
         public bool Checked;
     }
 
     /// <summary>
-    /// Resolves or assigns notes under one lock on the project's notes, then (Check) compares the
+    /// Resolves, assigns or retags notes under one lock on the project's notes, then (Check) compares the
     /// notes read back with what was asked, because Paratext can accept a change and not keep it.
     /// </summary>
     public static class BulkRunner
     {
         public static BulkReport Run(INoteProject project, BulkAction action, IList<NoteThread> notes,
-            string user, string comment, Strings s)
+            string user, string comment, Strings s, TagInfo tag = null)
         {
-            var report = new BulkReport { Action = action, User = user ?? "" };
+            if (action == BulkAction.SetTag && tag == null) throw new ArgumentNullException("tag");
+            var report = new BulkReport { Action = action, User = user ?? "", Tag = tag };
             comment = (comment ?? "").Trim();
             var todo = new List<NoteThread>();
             foreach (NoteThread t in notes)
             {
-                if (NeedsNoChange(t, action, report.User)) report.Skipped.Add(t.RangeReference);
+                if (action == BulkAction.SetTag && t.TagsFixed) report.CannotTag.Add(t.RangeReference);
+                else if (NeedsNoChange(t, action, report.User, report.Tag)) report.Skipped.Add(t.RangeReference);
                 else todo.Add(t);
             }
             if (todo.Count == 0) return report;
+            if (action == BulkAction.SetTag && !project.CanChangeTags(todo[0]))
+            {
+                report.NoSetTag = true;
+                return report;
+            }
             if (action == BulkAction.MarkRead || action == BulkAction.MarkUnread)
             {
                 // No lock: the read status is the user's own, outside the project.
@@ -100,6 +115,10 @@ namespace BulkNotes
                     {
                         if (action == BulkAction.Resolve)
                             writer.Resolve(t, comment);
+                        else if (action == BulkAction.SetTag)
+                            // Paratext's new comment needs text, as for Assign.
+                            writer.SetTag(t, tag.Id, t.Tags.Where(id => id != tag.Id).ToList(),
+                                comment.Length > 0 ? comment : string.Format(s.SetTagComment, tag.Name));
                         else
                             // Paratext refuses a comment without text, so an assignment with no
                             // comment of the user's says what it does.
@@ -161,7 +180,7 @@ namespace BulkNotes
         /// readBack (may be null) reads a project's notes again, resolved ones included, for Check.
         /// </summary>
         public static List<BulkReport> RunAll(BulkAction action, IList<NoteThread> notes, string user, string comment,
-            Strings s, Func<INoteProject, IList<NoteThread>> readBack)
+            Strings s, Func<INoteProject, IList<NoteThread>> readBack, TagInfo tag = null)
         {
             var reports = new List<BulkReport>();
             var projects = new List<INoteProject>();
@@ -178,7 +197,7 @@ namespace BulkNotes
                 }
                 else
                 {
-                    r = Run(p, action, mine, user, comment, s);
+                    r = Run(p, action, mine, user, comment, s, tag);
                     if (r.Done.Count > 0 && readBack != null) Check(r, readBack(p));
                 }
                 r.Project = p;
@@ -201,8 +220,10 @@ namespace BulkNotes
                 reports.Select(r => Describe(r, r.Project, s)).ToArray());
         }
 
-        public static bool NeedsNoChange(NoteThread t, BulkAction action, string user)
+        public static bool NeedsNoChange(NoteThread t, BulkAction action, string user, TagInfo tag = null)
         {
+            if (action == BulkAction.SetTag)
+                return tag != null && t.Tags != null && t.Tags.Count == 1 && t.Tags[0] == tag.Id;
             if (action == BulkAction.Resolve) return t.IsResolved;
             if (action == BulkAction.MarkRead) return t.IsRead;
             if (action == BulkAction.MarkUnread) return !t.IsRead;
@@ -224,7 +245,7 @@ namespace BulkNotes
             for (int i = 0; i < report.DoneKeys.Count; i++)
             {
                 NoteThread t;
-                bool ok = byKey.TryGetValue(report.DoneKeys[i], out t) && NeedsNoChange(t, report.Action, report.User);
+                bool ok = byKey.TryGetValue(report.DoneKeys[i], out t) && NeedsNoChange(t, report.Action, report.User, report.Tag);
                 if (!ok) report.NotConfirmed.Add(report.Done[i]);
             }
             report.Checked = true;
@@ -237,6 +258,11 @@ namespace BulkNotes
             if (r.NoLock)
             {
                 lines.Add(string.Format(s.ResNoLock, project.ShortName));
+                return string.Join(Environment.NewLine, lines.ToArray());
+            }
+            if (r.NoSetTag)
+            {
+                lines.Add(string.Format(s.ResNoSetTag, project.ShortName));
                 return string.Join(Environment.NewLine, lines.ToArray());
             }
             if (r.NoMarkRead)
@@ -257,6 +283,8 @@ namespace BulkNotes
                 lines.Add(string.Format(s.ResMarkedRead, confirmed, project.ShortName));
             else if (r.Action == BulkAction.MarkUnread)
                 lines.Add(string.Format(s.ResMarkedUnread, confirmed, project.ShortName));
+            else if (r.Action == BulkAction.SetTag)
+                lines.Add(string.Format(s.ResTagged, confirmed, project.ShortName, r.Tag.Name));
             else
                 lines.Add(string.Format(s.ResAssigned, confirmed, project.ShortName, UserText(s, r.User)));
             foreach (string d in r.Done.Where(d => !r.NotConfirmed.Contains(d)))
@@ -265,8 +293,14 @@ namespace BulkNotes
             {
                 lines.Add(string.Format(r.Action == BulkAction.Resolve ? s.ResSkippedResolved
                     : r.Action == BulkAction.MarkRead ? s.ResSkippedRead
-                    : r.Action == BulkAction.MarkUnread ? s.ResSkippedUnread : s.ResSkippedAssigned, r.Skipped.Count));
+                    : r.Action == BulkAction.MarkUnread ? s.ResSkippedUnread
+                    : r.Action == BulkAction.SetTag ? s.ResSkippedTagged : s.ResSkippedAssigned, r.Skipped.Count));
                 foreach (string d in r.Skipped) lines.Add("  " + d);
+            }
+            if (r.CannotTag.Count > 0)
+            {
+                lines.Add(string.Format(s.ResCannotTag, r.CannotTag.Count));
+                foreach (string d in r.CannotTag) lines.Add("  " + d);
             }
             if (r.Failed.Count > 0)
             {

@@ -9,7 +9,7 @@ namespace BulkNotes
     public sealed class Strings
     {
         /// <summary>The tool's version: shown in the window title and reported to Paratext.</summary>
-        public const string ToolVersion = "1.6";
+        public const string ToolVersion = "1.7";
 
         /// <summary>The name Paratext stores for a note assigned to the whole team.</summary>
         public const string Team = "Team";
@@ -138,6 +138,20 @@ namespace BulkNotes
         public string ResFailed;
         public string ResNotConfirmed;
         public string ResNotActive;
+        // Change tag (1.7)
+        public string SetTagLabel;
+        public string SetTagButton;
+        /// <summary>Tooltip / message when several projects are ticked: tags are changed in one project at a time.</summary>
+        public string SetTagOneProject;
+        public string SetTagNoTags;
+        public string ConfirmSetTag;
+        public string ConfirmCannotTag;
+        /// <summary>The comment added by Change tag when the user typed none: {0} = tag name.</summary>
+        public string SetTagComment;
+        public string ResTagged;
+        public string ResSkippedTagged;
+        public string ResCannotTag;
+        public string ResNoSetTag;
         public string Error;
 
         public static Strings For(string locale)
@@ -273,6 +287,17 @@ namespace BulkNotes
             s.ResFailed = "{0} note(s) could not be changed:";
             s.ResNotConfirmed = "{0} note(s) were accepted by Paratext but read back unchanged. Check them in Paratext:";
             s.ResNotActive = "{0} note(s) in {2} were not assigned: {1} is not an active user of {2}:";
+            s.SetTagLabel = "Change tag to:";
+            s.SetTagButton = "Change tag of ticked ({0})";
+            s.SetTagOneProject = "Tags can be changed in one project at a time. Choose only one project with the Projects button.";
+            s.SetTagNoTags = "The tags of this project cannot be read (the project folder was not found), so they cannot be changed here.";
+            s.ConfirmSetTag = "Change the tag of {0} note(s) in {1} to {2}?\n\nEach note will have only this tag: its other tags are removed.";
+            s.ConfirmCannotTag = "{0} of them will be left as they are: conflict, Wordlist and Biblical Terms notes keep their tags.";
+            s.SetTagComment = "Tag changed to {0}.";
+            s.ResTagged = "{0} note(s) in {1} now have the tag {2}:";
+            s.ResSkippedTagged = "{0} note(s) already had only that tag:";
+            s.ResCannotTag = "{0} note(s) were left as they are (conflict, Wordlist and Biblical Terms notes keep their tags):";
+            s.ResNoSetTag = "This version of Paratext does not let the tool change the tags of the notes of {0}. Nothing was changed; use Paratext's Notes window instead.";
             s.Error = "Bulk Note Editing stopped because of an error:\n{0}";
             return s;
         }
@@ -402,6 +427,17 @@ namespace BulkNotes
             s.ResFailed = "{0} nota(s) no se pudieron cambiar:";
             s.ResNotConfirmed = "{0} nota(s) fueron aceptadas por Paratext, pero al leerlas de nuevo no hab\u00EDan cambiado. Rev\u00EDselas en Paratext:";
             s.ResNotActive = "{0} nota(s) de {2} no se asignaron: {1} no es un usuario activo de {2}:";
+            s.SetTagLabel = "Cambiar etiqueta a:";
+            s.SetTagButton = "Cambiar etiqueta de marcadas ({0})";
+            s.SetTagOneProject = "Las etiquetas se cambian en un proyecto a la vez. Elija un solo proyecto con el bot\u00F3n de proyectos.";
+            s.SetTagNoTags = "No se pueden leer las etiquetas de este proyecto (no se encontr\u00F3 la carpeta del proyecto), as\u00ED que no se pueden cambiar aqu\u00ED.";
+            s.ConfirmSetTag = "\u00BFCambiar la etiqueta de {0} nota(s) de {1} a {2}?\n\nCada nota tendr\u00E1 solo esta etiqueta: se quitan sus otras etiquetas.";
+            s.ConfirmCannotTag = "{0} de ellas se dejar\u00E1n como est\u00E1n: las notas de conflicto, de la Lista de palabras y de T\u00E9rminos b\u00EDblicos conservan sus etiquetas.";
+            s.SetTagComment = "Etiqueta cambiada a {0}.";
+            s.ResTagged = "{0} nota(s) de {1} tienen ahora la etiqueta {2}:";
+            s.ResSkippedTagged = "{0} nota(s) ya ten\u00EDan solo esa etiqueta:";
+            s.ResCannotTag = "{0} nota(s) se dejaron como est\u00E1n (las notas de conflicto, de la Lista de palabras y de T\u00E9rminos b\u00EDblicos conservan sus etiquetas):";
+            s.ResNoSetTag = "Esta versi\u00F3n de Paratext no permite que la herramienta cambie las etiquetas de las notas de {0}. No se cambi\u00F3 nada; use la ventana de Notas de Paratext.";
             s.Error = "Edici\u00F3n de notas en lote se detuvo por un error:\n{0}";
             return s;
         }
@@ -531,6 +567,17 @@ namespace BulkNotes
             s.ResFailed = "{0} note(s) n'ont pas pu \u00EAtre modifi\u00E9es :";
             s.ResNotConfirmed = "{0} note(s) ont \u00E9t\u00E9 accept\u00E9es par Paratext, mais relues sans changement. V\u00E9rifiez-les dans Paratext :";
             s.ResNotActive = "{0} note(s) de {2} n'ont pas \u00E9t\u00E9 attribu\u00E9e(s) : {1} n'est pas un utilisateur actif de {2} :";
+            s.SetTagLabel = "Changer l'\u00E9tiquette en :";
+            s.SetTagButton = "Changer l'\u00E9tiquette des coch\u00E9es ({0})";
+            s.SetTagOneProject = "Les \u00E9tiquettes se changent dans un seul projet \u00E0 la fois. Choisissez un seul projet avec le bouton des projets.";
+            s.SetTagNoTags = "Les \u00E9tiquettes de ce projet ne peuvent pas \u00EAtre lues (le dossier du projet est introuvable) ; elles ne peuvent donc pas \u00EAtre chang\u00E9es ici.";
+            s.ConfirmSetTag = "Changer l'\u00E9tiquette de {0} note(s) de {1} en {2} ?\n\nChaque note n'aura plus que cette \u00E9tiquette : ses autres \u00E9tiquettes sont retir\u00E9es.";
+            s.ConfirmCannotTag = "{0} d'entre elles resteront telles quelles : les notes de conflit, de la Liste de mots et des Termes bibliques gardent leurs \u00E9tiquettes.";
+            s.SetTagComment = "\u00C9tiquette chang\u00E9e en {0}.";
+            s.ResTagged = "{0} note(s) de {1} ont maintenant l'\u00E9tiquette {2} :";
+            s.ResSkippedTagged = "{0} note(s) n'avaient d\u00E9j\u00E0 que cette \u00E9tiquette :";
+            s.ResCannotTag = "{0} note(s) sont rest\u00E9es telles quelles (les notes de conflit, de la Liste de mots et des Termes bibliques gardent leurs \u00E9tiquettes) :";
+            s.ResNoSetTag = "Cette version de Paratext ne permet pas \u00E0 l'outil de changer les \u00E9tiquettes des notes de {0}. Rien n'a \u00E9t\u00E9 modifi\u00E9 ; utilisez la fen\u00EAtre Notes de Paratext.";
             s.Error = "Modification de notes en lot s'est arr\u00EAt\u00E9 \u00E0 cause d'une erreur :\n{0}";
             return s;
         }

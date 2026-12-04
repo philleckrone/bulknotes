@@ -524,6 +524,84 @@ namespace BulkNotes
             }
         }
 
+        /// <summary>
+        /// Changing tags (a user's request, 1.7; the user chose reflection). The plugin API has no
+        /// tags, and its AddNewComment saves the comment before returning it. Paratext's Notes window
+        /// (ParatextData CommentEditHelper.SaveEdits, checked in 9.5.110) adds the comment, then sets
+        /// Comment.TagsAddedIds / TagsRemovedIds on it and saves. This does the same: the comment is
+        /// added through the API, then the CommentWrapper's private "comment" field gets the tags and
+        /// the thread wrapper's (non-public) CommentManager saves the user's notes file again, still
+        /// under the plugin's notes lock. The change is project data, shared by Send/Receive. When a
+        /// Paratext version lacks these members, CanChangeTags is false and nothing is changed.
+        /// </summary>
+        private static FieldInfo commentField;
+        private static PropertyInfo tagsAddedIds;
+        private static PropertyInfo tagsRemovedIds;
+        private static PropertyInfo threadManager;
+        private static MethodInfo managerSave;
+        private static bool tagMembersLooked;
+
+        private static bool FindTagMembers(object note)
+        {
+            if (!tagMembersLooked)
+            {
+                tagMembersLooked = true;
+                try
+                {
+                    Type threadWrapper = note.GetType();
+                    PropertyInfo manager = threadWrapper.GetProperty("CommentManager", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance);
+                    MethodInfo save = manager != null ? manager.PropertyType.GetMethod("Save", new[] { typeof(bool) }) : null;
+                    Type commentWrapper = threadWrapper.Assembly.GetType("Paratext.Data.Plugins.CommentWrapper");
+                    FieldInfo field = commentWrapper != null ? commentWrapper.GetField("comment", BindingFlags.NonPublic | BindingFlags.Instance) : null;
+                    PropertyInfo added = field != null ? TagIdsProperty(field.FieldType, "TagsAddedIds") : null;
+                    PropertyInfo removed = field != null ? TagIdsProperty(field.FieldType, "TagsRemovedIds") : null;
+                    if (save != null && added != null && removed != null && manager.GetGetMethod(true) != null)
+                    {
+                        threadManager = manager;
+                        managerSave = save;
+                        commentField = field;
+                        tagsAddedIds = added;
+                        tagsRemovedIds = removed;
+                    }
+                }
+                catch (Exception) { }
+            }
+            return threadManager != null && threadManager.DeclaringType.IsInstanceOfType(note);
+        }
+
+        private static PropertyInfo TagIdsProperty(Type comment, string name)
+        {
+            PropertyInfo p = comment.GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
+            return p != null && p.CanWrite && p.PropertyType.IsAssignableFrom(typeof(int[])) ? p : null;
+        }
+
+        /// <summary>Looked up on a note of this project (the wrapper types are Paratext's own).</summary>
+        public bool CanChangeTags(NoteThread sample)
+        {
+            return sample != null && sample.Handle != null && FindTagMembers(sample.Handle);
+        }
+
+        /// <summary>Sets the tags on the comment just added and saves the user's notes file again.</summary>
+        private static void TagComment(IProjectNote note, IComment added, int tagId, IList<int> remove)
+        {
+            if (!FindTagMembers(note) || added == null || !commentField.DeclaringType.IsInstanceOfType(added))
+                throw new NotSupportedException("Paratext does not let the tool change this note's tags.");
+            object comment = commentField.GetValue(added);
+            if (comment == null) throw new InvalidOperationException("The new comment was not found.");
+            try
+            {
+                tagsAddedIds.SetValue(comment, new[] { tagId }, null);
+                if (remove != null && remove.Count > 0) tagsRemovedIds.SetValue(comment, remove.ToArray(), null);
+                object manager = threadManager.GetValue(note, null);
+                if (manager == null) throw new InvalidOperationException("The notes of the project were not found.");
+                managerSave.Invoke(manager, new object[] { false });
+            }
+            catch (TargetInvocationException ex)
+            {
+                throw ex.InnerException ?? ex;
+            }
+        }
+
         private static void ReleaseRequested(IWriteLock writeLock)
         {
             // The lock is held only while one batch is written, then released.
@@ -561,6 +639,17 @@ namespace BulkNotes
             {
                 var note = (IProjectNote)thread.Handle;
                 note.AddNewComment(writeLock, Paragraphs(comment), null, new UserName(user ?? ""));
+            }
+
+            /// <summary>The comment is added (and saved) by the API, then gets its tags (TagComment).
+            /// The caller checked CanChangeTags first, so a comment without its tags is unlikely; the
+            /// read-back check would report it.</summary>
+            public void SetTag(NoteThread thread, int tagId, IList<int> remove, string comment)
+            {
+                var note = (IProjectNote)thread.Handle;
+                if (!FindTagMembers(note)) throw new NotSupportedException("Paratext does not let the tool change this note's tags.");
+                IComment added = note.AddNewComment(writeLock, Paragraphs(comment), null, null);
+                TagComment(note, added, tagId, remove);
             }
 
             private static CommentParagraph[] Paragraphs(string text)

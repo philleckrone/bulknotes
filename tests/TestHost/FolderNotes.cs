@@ -16,7 +16,9 @@ namespace BulkNotesTests
     /// comments ("done" = resolved, "deleted" = not shown) and its assignment the last AssignedUser
     /// element (empty = nobody). No versification mapping.
     ///   BN_NOLOCK=PROJ,PROJ   OpenWriter returns null for these projects (as for an observer)
-    ///   BN_FAIL=LUK 11:42,..  Resolve and Assign throw for notes at these references
+    ///   BN_FAIL=LUK 11:42,..  Resolve, Assign and SetTag throw for notes at these references
+    ///   BN_NOSETTAG=1         acts as a Paratext without the members Change tag needs
+    ///   BN_TAGLOST=REF,..     SetTag adds the comment but not its tags (a change not kept)
     ///   BN_NORESOLVE=REF,..   Resolve does nothing there, without an error (Paratext keeping nothing)
     ///   BN_USERS=a;b          extra project users, used only without a ProjectUserAccess.xml
     ///                         (then the users are the comment authors plus these)
@@ -270,6 +272,11 @@ namespace BulkNotesTests
             return Environment.GetEnvironmentVariable("BN_NOMARKREAD") != "1";
         }
 
+        public bool CanChangeTags(NoteThread sample)
+        {
+            return Environment.GetEnvironmentVariable("BN_NOSETTAG") != "1";
+        }
+
         /// <summary>As ParatextData's ThreadStatus: read appends "threadId key" for each comment the
         /// note has now (read from the files again, so a comment just added counts, as on Paratext's
         /// live thread); unread removes the note's lines. BN_FAIL references throw.</summary>
@@ -326,6 +333,22 @@ namespace BulkNotesTests
                 FailIfAsked(thread);
                 if (string.IsNullOrEmpty(comment)) throw new ArgumentException("Empty list of paragraphs.");
                 Append(NewComment(thread, "", user ?? "", comment));
+            }
+
+            /// <summary>As Paratext's Notes window: a comment with TagAdded / TagRemoved after Contents,
+            /// one element per id.</summary>
+            public void SetTag(NoteThread thread, int tagId, IList<int> remove, string comment)
+            {
+                FailIfAsked(thread);
+                if (string.IsNullOrEmpty(comment)) throw new ArgumentException("Empty list of paragraphs.");
+                XmlElement e = NewComment(thread, "", null, comment);
+                if (!InList("BN_TAGLOST", thread.Reference))
+                {
+                    e.AppendChild(doc.CreateElement("TagAdded")).InnerText = tagId.ToString(CultureInfo.InvariantCulture);
+                    foreach (int id in remove ?? new int[0])
+                        e.AppendChild(doc.CreateElement("TagRemoved")).InnerText = id.ToString(CultureInfo.InvariantCulture);
+                }
+                Append(e);
             }
 
             private XmlElement NewComment(NoteThread thread, string status, string assigned, string text)

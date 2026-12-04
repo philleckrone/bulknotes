@@ -21,6 +21,8 @@ namespace BulkNotesTests
     ///   TestHost markread PROJ WHERE [filters]              marks them read for the test user (BN_NOMARKREAD=1:
     ///                                                       as a Paratext that does not allow it)
     ///   TestHost markunread PROJ WHERE [filters]            marks them unread for the test user
+    ///   TestHost settag PROJ TAGID WHERE [filters] [--comment T]   gives them only that tag (1.7;
+    ///                                                       BN_NOSETTAG=1: a Paratext that does not allow it)
     ///   TestHost form PROJ [OTHER...] [--lang L] [--ref BOOK CH [V]]
     /// filters: --status open|resolved|all (default open)  --created NAME  --commented NAME
     ///          --assigned NAME|-  --from yyyy-mm-dd  --to yyyy-mm-dd  --last (dates of last comment)
@@ -72,13 +74,21 @@ namespace BulkNotesTests
                 case "markread":
                 case "markunread":
                 case "assign":
+                case "settag":
                 {
                     int i = 2;
                     string user = null;
+                    TagInfo tag = null;
                     if (args[0] == "assign")
                     {
                         user = args[i++];
                         if (user == "-") user = "";
+                    }
+                    if (args[0] == "settag")
+                    {
+                        int id = int.Parse(args[i++], CultureInfo.InvariantCulture);
+                        IList<TagInfo> list = CommentTags.Read(project.Folder, s);
+                        tag = (list != null ? list.FirstOrDefault(x => x.Id == id) : null) ?? new TagInfo { Id = id, Name = "#" + id };
                     }
                     int bookNum, chapter, start = i;
                     Where(args, ref i, out bookNum, out chapter);
@@ -87,16 +97,18 @@ namespace BulkNotesTests
                     string comment = Option(args, "--comment");
                     BulkAction action = args[0] == "resolve" ? BulkAction.Resolve
                         : args[0] == "markread" ? BulkAction.MarkRead
-                        : args[0] == "markunread" ? BulkAction.MarkUnread : BulkAction.Assign;
+                        : args[0] == "markunread" ? BulkAction.MarkUnread
+                        : args[0] == "settag" ? BulkAction.SetTag : BulkAction.Assign;
                     Dictionary<INoteProject, IList<TagInfo>> tags = NoteReader.TagLists(projects.Cast<INoteProject>(), s);
                     List<BulkReport> reports = BulkRunner.RunAll(action, notes, user, comment, s,
-                        p => NoteReader.Read(new[] { p }, bookNum, chapter, true, tags, null));
+                        p => NoteReader.Read(new[] { p }, bookNum, chapter, true, tags, null), tag);
                     Console.WriteLine("ITEMS " + notes.Count);
                     Console.WriteLine(BulkRunner.DescribeAll(reports, s));
-                    Console.WriteLine(string.Format("DONE {0} SKIPPED {1} FAILED {2} NOTCONFIRMED {3} NOLOCK {4} NOTACTIVE {5} NOMARKREAD {6} READNOTMARKED {7}",
+                    Console.WriteLine(string.Format("DONE {0} SKIPPED {1} FAILED {2} NOTCONFIRMED {3} NOLOCK {4} NOTACTIVE {5} NOMARKREAD {6} READNOTMARKED {7} NOSETTAG {8} CANNOTTAG {9}",
                         reports.Sum(r => r.Done.Count), reports.Sum(r => r.Skipped.Count), reports.Sum(r => r.Failed.Count),
                         reports.Sum(r => r.NotConfirmed.Count), reports.Any(r => r.NoLock), reports.Sum(r => r.NotActive.Count),
-                        reports.Any(r => r.NoMarkRead), reports.Sum(r => r.ReadNotMarked)));
+                        reports.Any(r => r.NoMarkRead), reports.Sum(r => r.ReadNotMarked),
+                        reports.Any(r => r.NoSetTag), reports.Sum(r => r.CannotTag.Count)));
                     return 0;
                 }
                 case "form":
