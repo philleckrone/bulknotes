@@ -91,6 +91,7 @@ namespace BulkNotes
         private readonly Button btnMarkUnread = new Button();
         private readonly TextBox txtComment = new TextBox();
         private readonly Button btnResolve = new Button();
+        private readonly Button btnUnresolve = new Button();
         private readonly ComboBox cboAssignTo = new ComboBox();
         private readonly Button btnAssign = new Button();
         private readonly ComboBox cboSetTag = new ComboBox();
@@ -137,12 +138,12 @@ namespace BulkNotes
             table.Padding = new Padding(10);
             table.ColumnCount = 1;
             table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-            for (int i = 0; i < 15; i++) table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            for (int i = 0; i < 16; i++) table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             table.RowStyles[7] = new RowStyle(SizeType.Percent, 55f);
             // Comments 20, results 25 (1.7: the Change tag group takes a line of its own when the
             // window is narrow, and the results box had become too small).
             table.RowStyles[10] = new RowStyle(SizeType.Percent, 20f);
-            table.RowStyles[14] = new RowStyle(SizeType.Percent, 25f);
+            table.RowStyles[15] = new RowStyle(SizeType.Percent, 25f);
 
             boldFont = new Font(Font, FontStyle.Bold);
 
@@ -361,15 +362,21 @@ namespace BulkNotes
             btnMarkRead.Click += delegate { RunOnTicked(BulkAction.MarkRead); };
             btnMarkUnread.Click += delegate { RunOnTicked(BulkAction.MarkUnread); };
 
-            // What to do with the ticked notes
+            // What to do with the ticked notes. Line 2 (1.8, the user's layout): Resolve, Unresolve,
+            // Assign to; line 3: Change tag, then the comment that goes with these changes.
             var actions = NewFlow();
-            actions.Margin = new Padding(0, 2, 0, 6);
+            actions.Margin = new Padding(0, 2, 0, 2);
+            var actions2 = NewFlow();
+            actions2.Margin = new Padding(0, 2, 0, 6);
             txtComment.Name = "Comment";
             txtComment.AccessibleName = "Comment";
-            txtComment.Width = 260;
-            txtComment.Margin = new Padding(0, 3, 14, 3);
+            txtComment.Width = 300;
+            txtComment.Margin = new Padding(0, 3, 3, 3);
             SetupButton(btnResolve, string.Format(s.ResolveButton, 0), "Resolve");
             btnResolve.Font = new Font(Font, FontStyle.Bold);
+            // Unresolve (an administrator's request, 1.8): reopens resolved notes.
+            SetupButton(btnUnresolve, string.Format(s.UnresolveButton, 0), "Unresolve");
+            btnUnresolve.Font = boldFont;
             SetupCombo(cboAssignTo, "AssignTo", 190);
             SetupButton(btnAssign, string.Format(s.AssignButton, 0), "Assign");
             btnAssign.Font = new Font(Font, FontStyle.Bold);
@@ -378,24 +385,29 @@ namespace BulkNotes
             SetupButton(btnSetTag, string.Format(s.SetTagButton, 0), "SetTag");
             btnSetTag.Font = boldFont;
             SetupButton(btnClose, s.Close, "Close");
-            actions.Controls.Add(NewLabel(s.CommentLabel));
-            actions.Controls.Add(txtComment);
             actions.Controls.Add(btnResolve);
-            actions.Controls.Add(NewLabel(s.AssignToLabel));
-            actions.Controls.Add(cboAssignTo);
-            actions.Controls.Add(btnAssign);
+            actions.Controls.Add(btnUnresolve);
+            // Label, list and button stay together (as the tag group below).
+            var assignGroup = NewGroup();
+            assignGroup.Margin = new Padding(14, 0, 0, 0);
+            assignGroup.Controls.Add(NewLabel(s.AssignToLabel));
+            assignGroup.Controls.Add(cboAssignTo);
+            assignGroup.Controls.Add(btnAssign);
+            actions.Controls.Add(assignGroup);
             // Label, list and button stay together: when the row is too narrow the group moves to the
             // next line as a whole.
-            var tagGroup = new FlowLayoutPanel();
-            tagGroup.AutoSize = true;
-            tagGroup.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            tagGroup.WrapContents = false;
-            tagGroup.Margin = new Padding(0);
+            var tagGroup = NewGroup();
+            tagGroup.Margin = new Padding(0, 0, 14, 0);
             tagGroup.Controls.Add(NewLabel(s.SetTagLabel));
             tagGroup.Controls.Add(cboSetTag);
             tagGroup.Controls.Add(btnSetTag);
-            actions.Controls.Add(tagGroup);
+            actions2.Controls.Add(tagGroup);
+            var commentGroup = NewGroup();
+            commentGroup.Controls.Add(NewLabel(s.CommentLabel));
+            commentGroup.Controls.Add(txtComment);
+            actions2.Controls.Add(commentGroup);
             btnResolve.Click += delegate { RunOnTicked(BulkAction.Resolve); };
+            btnUnresolve.Click += delegate { RunOnTicked(BulkAction.Unresolve); };
             btnAssign.Click += delegate { RunOnTicked(BulkAction.Assign); };
             btnSetTag.Click += delegate { RunOnTicked(BulkAction.SetTag); };
             btnClose.Click += delegate { Close(); };
@@ -426,8 +438,9 @@ namespace BulkNotes
             table.Controls.Add(lstComments, 0, 10);
             table.Controls.Add(tickRow, 0, 11);
             table.Controls.Add(actions, 0, 12);
-            table.Controls.Add(lblResults, 0, 13);
-            table.Controls.Add(txtResults, 0, 14);
+            table.Controls.Add(actions2, 0, 13);
+            table.Controls.Add(lblResults, 0, 14);
+            table.Controls.Add(txtResults, 0, 15);
             Controls.Add(table);
             EnableNav();
         }
@@ -479,6 +492,17 @@ namespace BulkNotes
         {
             var item = c.SelectedItem as PersonItem;
             if (item != null && item.Value != null) parts.Add(label + " " + item.Text);
+        }
+
+        /// <summary>Controls that must stay on one line together (a label and its box).</summary>
+        private static FlowLayoutPanel NewGroup()
+        {
+            var g = new FlowLayoutPanel();
+            g.AutoSize = true;
+            g.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            g.WrapContents = false;
+            g.Margin = new Padding(0);
+            return g;
         }
 
         private static FlowLayoutPanel NewFlow()
@@ -1227,12 +1251,14 @@ namespace BulkNotes
             if (read.Count == 0) text += "  " + s.NoNotes;
             lblCounts.Text = text;
             btnResolve.Text = string.Format(s.ResolveButton, n);
+            btnUnresolve.Text = string.Format(s.UnresolveButton, n);
             btnMarkRead.Text = string.Format(s.MarkReadButton, n);
             btnMarkUnread.Text = string.Format(s.MarkUnreadButton, n);
             btnAssign.Text = string.Format(s.AssignButton, n);
             btnSetTag.Text = string.Format(s.SetTagButton, n);
             bool canEdit = projects.Any(p => p.CanEditNotes);
             btnResolve.Enabled = canEdit;
+            btnUnresolve.Enabled = canEdit;
             btnAssign.Enabled = canEdit;
             // Left on with several projects, so a click can say why it cannot be done.
             btnSetTag.Enabled = canEdit;
@@ -1284,6 +1310,8 @@ namespace BulkNotes
             string where = Names(projects.Where(p => notes.Any(t => t.Project == p)));
             if (action == BulkAction.Resolve)
                 question = string.Format(s.ConfirmResolve, notes.Count, where);
+            else if (action == BulkAction.Unresolve)
+                question = string.Format(s.ConfirmUnresolve, notes.Count, where);
             else if (action == BulkAction.MarkRead)
                 question = string.Format(s.ConfirmMarkRead, notes.Count, where);
             else if (action == BulkAction.MarkUnread)
@@ -1314,6 +1342,7 @@ namespace BulkNotes
             if (comment.Length > 0) question += "\n\n" + string.Format(s.ConfirmComment, comment);
             else if (action == BulkAction.Assign) question += "\n\n" + string.Format(s.ConfirmComment, BulkRunner.AssignText(s, user));
             else if (action == BulkAction.SetTag) question += "\n\n" + string.Format(s.ConfirmComment, string.Format(s.SetTagComment, tag.Name));
+            else if (action == BulkAction.Unresolve) question += "\n\n" + string.Format(s.ConfirmComment, s.UnresolvedComment);
             int fixedTags = action == BulkAction.SetTag ? notes.Count(t => t.TagsFixed) : 0;
             int already = notes.Count(t => !(action == BulkAction.SetTag && t.TagsFixed) && BulkRunner.NeedsNoChange(t, action, user, tag));
             if (already > 0) question += "\n\n" + string.Format(s.ConfirmSkip, already);

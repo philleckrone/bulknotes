@@ -304,12 +304,12 @@
       },
       "es": {
         "title": "Resolver, con un comentario opcional",
-        "text": "{0}Escriba un comentario si lo desea y {1}haga clic en Resolver marcadas. La herramienta pregunta antes de cambiar algo.",
+        "text": "{0}Escriba un comentario si lo desea y {1}haga clic en Marcar resueltas. La herramienta pregunta antes de cambiar algo.",
         "q": "¿Cómo resuelvo muchas notas a la vez?"
       },
       "fr": {
         "title": "Résoudre, avec un commentaire facultatif",
-        "text": "{0}Tapez un commentaire si vous le souhaitez, puis {1}cliquez sur Résoudre les cochées. L'outil demande confirmation avant de modifier quoi que ce soit.",
+        "text": "{0}Tapez un commentaire si vous le souhaitez, puis {1}cliquez sur Marquer comme résolues. L'outil demande confirmation avant de modifier quoi que ce soit.",
         "q": "Comment résoudre de nombreuses notes à la fois ?"
       }
     },

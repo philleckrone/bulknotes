@@ -217,6 +217,9 @@ namespace BulkNotes
         /// Paratext provider sets them on the new comment by reflection, as Paratext's Notes window
         /// does (the user's choice, 1.7); checked on one of the notes to change.</summary>
         bool CanChangeTags(NoteThread sample);
+        /// <summary>True when notes can be marked unresolved here (1.8). The plugin API can only
+        /// resolve, so the Paratext provider sets the new comment's status by reflection, as for tags.</summary>
+        bool CanUnresolve(NoteThread sample);
         /// <summary>Moves the project's text window (or a new one) to the verse.</summary>
         void GoTo(int book, int chapter, int verse);
     }
@@ -231,6 +234,9 @@ namespace BulkNotes
         /// <summary>Adds a comment that adds the tag and removes the others (1.7): afterwards the note's
         /// only tag is tagId. remove = the note's tags other than tagId. Throws on failure.</summary>
         void SetTag(NoteThread thread, int tagId, IList<int> remove, string comment);
+        /// <summary>Adds a comment that marks the note unresolved (status To do), as Paratext's Notes
+        /// window does when a note is reopened (1.8). Throws on failure.</summary>
+        void Unresolve(NoteThread thread, string comment);
         /// <summary>Tells Paratext's windows that the notes changed.</summary>
         void SendNotifications();
     }

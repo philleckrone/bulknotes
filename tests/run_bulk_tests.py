@@ -452,6 +452,59 @@ def tagging(root):
     check('change tag: French results', "ont maintenant l'étiquette Preguntas" in out, out)
 
 
+def unresolving(root):
+    """Unresolve (1.8): resolved notes are opened again, as Paratext's Notes window does."""
+    p = fresh_fixture(root)
+    run(['resolve', p, 'MRK', '2', '--keys', 'bn01,bn05'])
+    out = run(['unresolve', p, 'MRK', '2', '--status', 'all', '--keys', 'bn01,bn05,bn02'])
+    s = summary(out)
+    check('unresolve: two resolved notes reopened, the open one skipped',
+          s['DONE'] == '2' and s['SKIPPED'] == '1' and s['NOTCONFIRMED'] == '0' and s['FAILED'] == '0', out)
+    check('unresolve: results say so', 'marked as unresolved' in out and 'were not resolved' in out, out)
+    after = rows(run(['list', p, 'MRK', '2', '--status', 'all']))
+    check('unresolve: they read back open', after['bn01'][2] == 'open' and after['bn05'][2] == 'open',
+          str([after['bn01'][2], after['bn05'][2]]))
+    check('unresolve: one comment added (resolve 1 + unresolve 1)', after['bn01'][8] == '3', str(after['bn01']))
+    text = notes_text(p)
+    check('unresolve: the default comment, with status todo', 'Marked as unresolved.' in text and '<Status>todo</Status>' in text)
+    check('unresolve: the notes changed are marked read', after['bn01'][13] == 'read' and s['READNOTMARKED'] == '0', str(after['bn01']))
+    out = run(['unresolve', p, 'MRK', '2', '--status', 'resolved', '--comment', 'Revisar otra vez.'])
+    check("unresolve: the fixture's resolved notes (bn03, bn10) with the user's comment",
+          summary(out)['DONE'] == '2' and keys(run(['list', p, 'MRK', '2', '--status', 'resolved'])) == []
+          and 'Revisar otra vez.' in notes_text(p), out)
+    out = run(['resolve', p, 'MRK', '2', '--keys', 'bn03'])
+    check('unresolve then resolve again', summary(out)['DONE'] == '1'
+          and rows(run(['list', p, 'MRK', '2', '--status', 'all']))['bn03'][2] == 'resolved', out)
+
+    p = fresh_fixture(root)
+    q = fresh_second(root)
+    both = p + ';' + q
+    run(['resolve', both, 'MRK', '2', '--keys', 'bn01,t201'])
+    out = run(['unresolve', both, 'MRK', '2', '--status', 'all', '--keys', 'bn01,t201'])
+    check('unresolve in two projects', summary(out)['DONE'] == '2' and 'in FIX' in out and 'in TST2' in out, out)
+    after = rows(run(['list', both, 'MRK', '2']))
+    check('...both read back open', 'bn01' in after and 't201' in after)
+
+    p = fresh_fixture(root)
+    before = notes_text(p)
+    out = run(['unresolve', p, 'MRK', '2', '--status', 'resolved'], {'BN_NOUNRESOLVE': '1'})
+    check('unresolve in a Paratext that does not allow it: nothing changed',
+          summary(out)['NOUNRESOLVE'] == 'True' and summary(out)['DONE'] == '0' and 'as unresolved' in out
+          and notes_text(p) == before, out)
+    out = run(['unresolve', p, 'MRK', '2', '--status', 'resolved'], {'BN_NOLOCK': 'FIX'})
+    check('unresolve as an observer: nothing changed', 'Nothing was changed' in out and notes_text(p) == before, out)
+    out = run(['unresolve', p, 'MRK', '2', '--status', 'resolved'], {'BN_UNRESOLVELOST': 'MRK 2:5'})
+    s = summary(out)
+    check('unresolve not kept by Paratext is caught by the read-back', s['DONE'] == '2' and s['NOTCONFIRMED'] == '1', out)
+    out = run(['unresolve', p, 'MRK', '2', '--status', 'resolved', '--keys', 'bn03'], {'BN_LANG': 'es'})
+    check('unresolve: Spanish results and comment', 'marcada(s) como no resuelta(s)' in out
+          and 'Marcada como no resuelta.' in notes_text(p), out)
+    p = fresh_fixture(root)
+    out = run(['unresolve', p, 'MRK', '2', '--status', 'resolved', '--keys', 'bn03'], {'BN_LANG': 'fr'})
+    check('unresolve: French results and comment', 'comme non résolue(s)' in out
+          and 'Marquée comme non résolue.' in notes_text(p), out)
+
+
 def real_project(root):
     p = os.path.join(root, 'PDT15')
     if os.path.isdir(p):
@@ -484,6 +537,7 @@ def main():
         marking(root)
         several(root)
         tagging(root)
+        unresolving(root)
         real_project(root)
     finally:
         shutil.rmtree(root, ignore_errors=True)

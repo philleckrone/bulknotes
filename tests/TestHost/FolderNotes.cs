@@ -19,6 +19,8 @@ namespace BulkNotesTests
     ///   BN_FAIL=LUK 11:42,..  Resolve, Assign and SetTag throw for notes at these references
     ///   BN_NOSETTAG=1         acts as a Paratext without the members Change tag needs
     ///   BN_TAGLOST=REF,..     SetTag adds the comment but not its tags (a change not kept)
+    ///   BN_NOUNRESOLVE=1      acts as a Paratext without the members Unresolve needs (1.8)
+    ///   BN_UNRESOLVELOST=REF,.. Unresolve adds the comment without its todo status (a change not kept)
     ///   BN_NORESOLVE=REF,..   Resolve does nothing there, without an error (Paratext keeping nothing)
     ///   BN_USERS=a;b          extra project users, used only without a ProjectUserAccess.xml
     ///                         (then the users are the comment authors plus these)
@@ -277,6 +279,11 @@ namespace BulkNotesTests
             return Environment.GetEnvironmentVariable("BN_NOSETTAG") != "1";
         }
 
+        public bool CanUnresolve(NoteThread sample)
+        {
+            return Environment.GetEnvironmentVariable("BN_NOUNRESOLVE") != "1";
+        }
+
         /// <summary>As ParatextData's ThreadStatus: read appends "threadId key" for each comment the
         /// note has now (read from the files again, so a comment just added counts, as on Paratext's
         /// live thread); unread removes the note's lines. BN_FAIL references throw.</summary>
@@ -349,6 +356,14 @@ namespace BulkNotesTests
                         e.AppendChild(doc.CreateElement("TagRemoved")).InnerText = id.ToString(CultureInfo.InvariantCulture);
                 }
                 Append(e);
+            }
+
+            /// <summary>As Paratext's Notes window reopening a note: one comment with Status todo.</summary>
+            public void Unresolve(NoteThread thread, string comment)
+            {
+                FailIfAsked(thread);
+                if (string.IsNullOrEmpty(comment)) throw new ArgumentException("Empty list of paragraphs.");
+                Append(NewComment(thread, InList("BN_UNRESOLVELOST", thread.Reference) ? "" : "todo", null, comment));
             }
 
             private XmlElement NewComment(NoteThread thread, string status, string assigned, string text)

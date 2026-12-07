@@ -22,6 +22,9 @@
    13. Change tag (1.7): the tag list has the project's own tags only; Tick all, Claridad, Yes:
        4 notes get TagAdded 3 (MRK 2:14 already had only Claridad), the Tag filter finds all 5.
        With two projects (in scenario 11) the list is empty and the button says why.
+   14. Unresolve (1.8): the layout (Unresolve right of Resolve, Assign on that line; the Comment
+       box below the Change tag list), then Status Resolved, Tick all, "Unresolve ticked", Yes:
+       2 comments with Status todo, the resolved list empties, the notes are open again.
   The mouse is never moved: clicks and choices are posted to the test window only.
 
 .EXAMPLE
@@ -140,10 +143,11 @@ $colAssigned = T 'Assigned to' 'Asignada a' "Attribu$([char]0xE9)e $([char]0xE0)
 $title = T 'Bulk Note Editing' "Edici$([char]0xF3)n de notas en lote" 'Modification de notes en lot'
 $goToText = T '^Go to in Paratext$' '^Ir al vers.culo en Paratext$' '^Aller au verset dans Paratext$'
 $clearText = T '^Clear filters$' '^Quitar filtros$' '^Enlever les filtres$'
-$resolveText = T '^Resolve ticked \(' '^Resolver marcadas \(' "^R$([char]0xE9)soudre les coch$([char]0xE9)es \("
+$resolveText = T '^Resolve ticked \(' '^Marcar resueltas \(' "^Marquer comme r$([char]0xE9)solues \("
 $markReadText = T '^Mark ticked as read \(' "^Marcar las marcadas como le$([char]0xED)das \(" "^Marquer les coch$([char]0xE9)es comme lues \("
 $markUnreadText = T '^Mark ticked as unread \(' "^Marcar las marcadas como no le$([char]0xED)das \(" "^Marquer les coch$([char]0xE9)es comme non lues \("
 $assignText = T '^Assign ticked \(' '^Asignar marcadas \(' "^Attribuer les coch$([char]0xE9)es \("
+$unresolveText = T '^Unresolve ticked \(' '^Marcar como no resueltas \(' "^Marquer comme non r$([char]0xE9)solues \("
 $setTagText = T '^Change tag of ticked \(' '^Cambiar etiqueta de marcadas \(' "^Changer l'$([char]0xE9)tiquette des coch$([char]0xE9)es \("
 $tickAllText = T '^Tick all listed$' '^Marcar todas las mostradas$' '^Cocher toutes les notes affich'
 
@@ -661,6 +665,31 @@ Choose 'Tag' '^Claridad$'
 Check 'change tag: the Tag filter finds all 5' ((Counts)[1] -eq 5) (CountsText)
 Shot '13_change_tag.png'
 ChooseIndex 'Tag' 0
+CloseWindow | Out-Null
+
+# ------------------------------------------------------------ 14. unresolve (1.8)
+FreshProjects
+Launch $null
+$rb = (FindByText $resolveText).Current.BoundingRectangle
+$ub = (FindByText $unresolveText).Current.BoundingRectangle
+$ab = (FindByText $assignText).Current.BoundingRectangle
+$tagBox = $script:win.FindFirst($Scope::Descendants, (New-Object Windows.Automation.AndCondition (New-Object Windows.Automation.PropertyCondition ($AE::NameProperty, 'SetTagTo')), (New-Object Windows.Automation.PropertyCondition ($AE::ControlTypeProperty, $CT::ComboBox))))
+$cb = @(All | Where-Object { $_.Current.ClassName -match '\.EDIT\.' } | Sort-Object { $_.Current.BoundingRectangle.Y })[1].Current.BoundingRectangle
+$tb = $tagBox.Current.BoundingRectangle
+Check 'layout: Unresolve right of Resolve, Assign on the same line' ([math]::Abs($ub.Y - $rb.Y) -lt 5 -and $ub.X -gt $rb.X -and [math]::Abs($ab.Y - $rb.Y) -lt 5 -and $ab.X -gt $ub.X) "R $rb U $ub A $ab"
+Check 'layout: the Comment box is on the line below, after the Change tag list' ($cb.Y -gt $rb.Y + $rb.Height - 2 -and [math]::Abs(($cb.Y + $cb.Height / 2) - ($tb.Y + $tb.Height / 2)) -lt 8 -and $cb.X -gt $tb.X) "C $cb T $tb"
+ChooseIndex 'Status' 1
+Check 'unresolve: 2 resolved notes listed (MRK 2:5, 2:20)' ((Counts)[1] -eq 2) (CountsText)
+Press $tickAllText
+Press ($unresolveText + '2\)$')
+$question = AnswerYes
+Check 'unresolve: the confirmation names 2 notes' ($question -match '2') $question
+$w = @(Written | Where-Object { $_.Status -eq 'todo' })
+Check 'unresolve: 2 comments with Status todo and the default text' ($w.Count -eq 2 -and -not ($w | Where-Object { $_.Contents -ne (T 'Marked as unresolved.' 'Marcada como no resuelta.' "Marqu$([char]0xE9)e comme non r$([char]0xE9)solue.") })) "$($w.Count)"
+Check 'unresolve: none resolved left, results say 2' ((Counts)[1] -eq 0 -and (Results) -match '^2 ') "$(CountsText) / $(Results)"
+Shot '14_unresolved.png'
+ChooseIndex 'Status' 0
+Check 'unresolve: they are open again (7 unresolved)' ((Counts)[1] -eq 7) (CountsText)
 CloseWindow | Out-Null
 
 "$failures failure(s)"

@@ -469,7 +469,7 @@ $commentsBox = All | Where-Object { $_.Current.ClassName -match '\.LISTBOX\.' } 
 Step 's07_tick' @(@((Cell $colTick 0 $CT::CheckBox), (Cell $colTick 1 $CT::CheckBox)), @($commentsLabel, $commentsBox)) 0
 
 $commentEl = SetText 'Comment' $narr.comment
-$resolveBtn = Press (T '^Resolve ticked \(2\)$' '^Resolver marcadas \(2\)$' "^R$([char]0xE9)soudre les coch$([char]0xE9)es \(2\)$")
+$resolveBtn = Press (T '^Resolve ticked \(2\)$' '^Marcar resueltas \(2\)$' "^Marquer comme r$([char]0xE9)solues \(2\)$")
 $dlg = FindDialog
 Step 's08_resolve' @(@($commentEl), @($resolveBtn)) 1 $dlg
 AnswerYes $dlg

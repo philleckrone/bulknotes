@@ -9,7 +9,7 @@ namespace BulkNotes
     public sealed class Strings
     {
         /// <summary>The tool's version: shown in the window title and reported to Paratext.</summary>
-        public const string ToolVersion = "1.7";
+        public const string ToolVersion = "1.9";
 
         /// <summary>The name Paratext stores for a note assigned to the whole team.</summary>
         public const string Team = "Team";
@@ -152,6 +152,14 @@ namespace BulkNotes
         public string ResSkippedTagged;
         public string ResCannotTag;
         public string ResNoSetTag;
+        // Unresolve (1.8)
+        public string UnresolveButton;
+        public string ConfirmUnresolve;
+        /// <summary>The comment added by Unresolve when the user typed none.</summary>
+        public string UnresolvedComment;
+        public string ResUnresolved;
+        public string ResSkippedUnresolved;
+        public string ResNoUnresolve;
         public string Error;
 
         public static Strings For(string locale)
@@ -298,6 +306,12 @@ namespace BulkNotes
             s.ResSkippedTagged = "{0} note(s) already had only that tag:";
             s.ResCannotTag = "{0} note(s) were left as they are (conflict, Wordlist and Biblical Terms notes keep their tags):";
             s.ResNoSetTag = "This version of Paratext does not let the tool change the tags of the notes of {0}. Nothing was changed; use Paratext's Notes window instead.";
+            s.UnresolveButton = "Unresolve ticked ({0})";
+            s.ConfirmUnresolve = "Mark {0} note(s) in {1} as unresolved?";
+            s.UnresolvedComment = "Marked as unresolved.";
+            s.ResUnresolved = "{0} note(s) in {1} marked as unresolved:";
+            s.ResSkippedUnresolved = "{0} note(s) were not resolved:";
+            s.ResNoUnresolve = "This version of Paratext does not let the tool mark the notes of {0} as unresolved. Nothing was changed; use Paratext's Notes window instead.";
             s.Error = "Bulk Note Editing stopped because of an error:\n{0}";
             return s;
         }
@@ -394,7 +408,7 @@ namespace BulkNotes
             s.TickAll = "Marcar todas las mostradas";
             s.UntickAll = "Desmarcar todas";
             s.CommentLabel = "Comentario que a\u00F1adir (opcional):";
-            s.ResolveButton = "Resolver marcadas ({0})";
+            s.ResolveButton = "Marcar resueltas ({0})";
             s.AssignToLabel = "Asignar a:";
             s.AssignButton = "Asignar marcadas ({0})";
             s.MarkReadButton = "Marcar las marcadas como le\u00EDdas ({0})";
@@ -438,6 +452,12 @@ namespace BulkNotes
             s.ResSkippedTagged = "{0} nota(s) ya ten\u00EDan solo esa etiqueta:";
             s.ResCannotTag = "{0} nota(s) se dejaron como est\u00E1n (las notas de conflicto, de la Lista de palabras y de T\u00E9rminos b\u00EDblicos conservan sus etiquetas):";
             s.ResNoSetTag = "Esta versi\u00F3n de Paratext no permite que la herramienta cambie las etiquetas de las notas de {0}. No se cambi\u00F3 nada; use la ventana de Notas de Paratext.";
+            s.UnresolveButton = "Marcar como no resueltas ({0})";
+            s.ConfirmUnresolve = "\u00BFMarcar {0} nota(s) de {1} como no resueltas?";
+            s.UnresolvedComment = "Marcada como no resuelta.";
+            s.ResUnresolved = "{0} nota(s) de {1} marcada(s) como no resuelta(s):";
+            s.ResSkippedUnresolved = "{0} nota(s) no estaban resueltas:";
+            s.ResNoUnresolve = "Esta versi\u00F3n de Paratext no permite que la herramienta marque las notas de {0} como no resueltas. No se cambi\u00F3 nada; use la ventana de Notas de Paratext.";
             s.Error = "Edici\u00F3n de notas en lote se detuvo por un error:\n{0}";
             return s;
         }
@@ -534,7 +554,7 @@ namespace BulkNotes
             s.TickAll = "Cocher toutes les notes affich\u00E9es";
             s.UntickAll = "Tout d\u00E9cocher";
             s.CommentLabel = "Commentaire \u00E0 ajouter (facultatif) :";
-            s.ResolveButton = "R\u00E9soudre les coch\u00E9es ({0})";
+            s.ResolveButton = "Marquer comme r\u00E9solues ({0})";
             s.AssignToLabel = "Attribuer \u00E0 :";
             s.AssignButton = "Attribuer les coch\u00E9es ({0})";
             s.MarkReadButton = "Marquer les coch\u00E9es comme lues ({0})";
@@ -578,6 +598,12 @@ namespace BulkNotes
             s.ResSkippedTagged = "{0} note(s) n'avaient d\u00E9j\u00E0 que cette \u00E9tiquette :";
             s.ResCannotTag = "{0} note(s) sont rest\u00E9es telles quelles (les notes de conflit, de la Liste de mots et des Termes bibliques gardent leurs \u00E9tiquettes) :";
             s.ResNoSetTag = "Cette version de Paratext ne permet pas \u00E0 l'outil de changer les \u00E9tiquettes des notes de {0}. Rien n'a \u00E9t\u00E9 modifi\u00E9 ; utilisez la fen\u00EAtre Notes de Paratext.";
+            s.UnresolveButton = "Marquer comme non r\u00E9solues ({0})";
+            s.ConfirmUnresolve = "Marquer {0} note(s) de {1} comme non r\u00E9solues ?";
+            s.UnresolvedComment = "Marqu\u00E9e comme non r\u00E9solue.";
+            s.ResUnresolved = "{0} note(s) de {1} marqu\u00E9e(s) comme non r\u00E9solue(s) :";
+            s.ResSkippedUnresolved = "{0} note(s) n'\u00E9taient pas r\u00E9solues :";
+            s.ResNoUnresolve = "Cette version de Paratext ne permet pas \u00E0 l'outil de marquer les notes de {0} comme non r\u00E9solues. Rien n'a \u00E9t\u00E9 modifi\u00E9 ; utilisez la fen\u00EAtre Notes de Paratext.";
             s.Error = "Modification de notes en lot s'est arr\u00EAt\u00E9 \u00E0 cause d'une erreur :\n{0}";
             return s;
         }

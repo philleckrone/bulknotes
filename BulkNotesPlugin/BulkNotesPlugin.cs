@@ -581,17 +581,68 @@ namespace BulkNotes
             return sample != null && sample.Handle != null && FindTagMembers(sample.Handle);
         }
 
-        /// <summary>Sets the tags on the comment just added and saves the user's notes file again.</summary>
-        private static void TagComment(IProjectNote note, IComment added, int tagId, IList<int> remove)
+        /// <summary>
+        /// Marking unresolved (1.8). The API can only resolve. A note's status is its last comment
+        /// whose Status is set (CommentThread.Status); Paratext's Notes window reopens a note by saving
+        /// a new comment with NoteStatus.Todo (CommentListForm.UpdateThread -> CommentEditHelper.SaveEdits,
+        /// checked in 9.5.110). Same route as tags: the comment is added through the API, then its
+        /// public Status field gets the static NoteStatus.Todo and the notes file is saved again.
+        /// </summary>
+        private static FieldInfo commentStatus;
+        private static object statusTodo;
+        private static bool statusLooked;
+
+        private static bool FindStatusMembers(object note)
+        {
+            if (!FindTagMembers(note)) return false;
+            if (!statusLooked)
+            {
+                statusLooked = true;
+                try
+                {
+                    FieldInfo status = commentField.FieldType.GetField("Status", BindingFlags.Public | BindingFlags.Instance);
+                    Type wrapped = status != null && status.FieldType.IsGenericType ? status.FieldType.GetGenericArguments()[0] : null;
+                    FieldInfo todo = wrapped != null ? wrapped.GetField("Todo", BindingFlags.Public | BindingFlags.Static) : null;
+                    object value = todo != null && todo.FieldType == status.FieldType ? todo.GetValue(null) : null;
+                    if (value != null)
+                    {
+                        commentStatus = status;
+                        statusTodo = value;
+                    }
+                }
+                catch (Exception) { }
+            }
+            return commentStatus != null;
+        }
+
+        public bool CanUnresolve(NoteThread sample)
+        {
+            return sample != null && sample.Handle != null && FindStatusMembers(sample.Handle);
+        }
+
+        /// <summary>Sets the comment just added to To do (unresolved) and saves the notes file again.</summary>
+        private static void ReopenComment(IProjectNote note, IComment added)
+        {
+            object comment = AddedComment(note, added);
+            commentStatus.SetValue(comment, statusTodo);
+            SaveNotes(note);
+        }
+
+        /// <summary>Paratext's Comment behind the CommentWrapper the API returned.</summary>
+        private static object AddedComment(IProjectNote note, IComment added)
         {
             if (!FindTagMembers(note) || added == null || !commentField.DeclaringType.IsInstanceOfType(added))
-                throw new NotSupportedException("Paratext does not let the tool change this note's tags.");
+                throw new NotSupportedException("Paratext does not let the tool change this note.");
             object comment = commentField.GetValue(added);
             if (comment == null) throw new InvalidOperationException("The new comment was not found.");
+            return comment;
+        }
+
+        /// <summary>Saves the user's notes file through the thread wrapper's CommentManager.</summary>
+        private static void SaveNotes(IProjectNote note)
+        {
             try
             {
-                tagsAddedIds.SetValue(comment, new[] { tagId }, null);
-                if (remove != null && remove.Count > 0) tagsRemovedIds.SetValue(comment, remove.ToArray(), null);
                 object manager = threadManager.GetValue(note, null);
                 if (manager == null) throw new InvalidOperationException("The notes of the project were not found.");
                 managerSave.Invoke(manager, new object[] { false });
@@ -600,6 +651,22 @@ namespace BulkNotes
             {
                 throw ex.InnerException ?? ex;
             }
+        }
+
+        /// <summary>Sets the tags on the comment just added and saves the user's notes file again.</summary>
+        private static void TagComment(IProjectNote note, IComment added, int tagId, IList<int> remove)
+        {
+            object comment = AddedComment(note, added);
+            try
+            {
+                tagsAddedIds.SetValue(comment, new[] { tagId }, null);
+                if (remove != null && remove.Count > 0) tagsRemovedIds.SetValue(comment, remove.ToArray(), null);
+            }
+            catch (TargetInvocationException ex)
+            {
+                throw ex.InnerException ?? ex;
+            }
+            SaveNotes(note);
         }
 
         private static void ReleaseRequested(IWriteLock writeLock)
@@ -650,6 +717,17 @@ namespace BulkNotes
                 if (!FindTagMembers(note)) throw new NotSupportedException("Paratext does not let the tool change this note's tags.");
                 IComment added = note.AddNewComment(writeLock, Paragraphs(comment), null, null);
                 TagComment(note, added, tagId, remove);
+            }
+
+            /// <summary>The comment is added (and saved) by the API, then gets the To do status
+            /// (ReopenComment). The caller checked CanUnresolve first; the read-back check would
+            /// report a note that stayed resolved.</summary>
+            public void Unresolve(NoteThread thread, string comment)
+            {
+                var note = (IProjectNote)thread.Handle;
+                if (!FindStatusMembers(note)) throw new NotSupportedException("Paratext does not let the tool mark this note unresolved.");
+                IComment added = note.AddNewComment(writeLock, Paragraphs(comment), null, null);
+                ReopenComment(note, added);
             }
 
             private static CommentParagraph[] Paragraphs(string text)

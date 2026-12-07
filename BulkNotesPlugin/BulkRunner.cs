@@ -14,6 +14,8 @@ namespace BulkNotes
         MarkUnread,
         /// <summary>Gives the notes one tag, removing their others (1.7; one project at a time).</summary>
         SetTag,
+        /// <summary>Marks resolved notes unresolved again (1.8).</summary>
+        Unresolve,
     }
 
     public sealed class BulkReport
@@ -42,6 +44,8 @@ namespace BulkNotes
         public bool NoLock;
         /// <summary>MarkRead/MarkUnread: this Paratext does not let the tool change the read status; nothing was changed.</summary>
         public bool NoMarkRead;
+        /// <summary>Unresolve: this Paratext does not let the tool mark notes unresolved; nothing was changed.</summary>
+        public bool NoUnresolve;
         /// <summary>SetTag: this Paratext does not let the tool change tags; nothing was changed.</summary>
         public bool NoSetTag;
         /// <summary>SetTag: conflict, Wordlist and Biblical Terms notes, whose tags are left alone.</summary>
@@ -75,6 +79,11 @@ namespace BulkNotes
             if (action == BulkAction.SetTag && !project.CanChangeTags(todo[0]))
             {
                 report.NoSetTag = true;
+                return report;
+            }
+            if (action == BulkAction.Unresolve && !project.CanUnresolve(todo[0]))
+            {
+                report.NoUnresolve = true;
                 return report;
             }
             if (action == BulkAction.MarkRead || action == BulkAction.MarkUnread)
@@ -115,6 +124,9 @@ namespace BulkNotes
                     {
                         if (action == BulkAction.Resolve)
                             writer.Resolve(t, comment);
+                        else if (action == BulkAction.Unresolve)
+                            // Paratext's new comment needs text, as for Assign.
+                            writer.Unresolve(t, comment.Length > 0 ? comment : s.UnresolvedComment);
                         else if (action == BulkAction.SetTag)
                             // Paratext's new comment needs text, as for Assign.
                             writer.SetTag(t, tag.Id, t.Tags.Where(id => id != tag.Id).ToList(),
@@ -225,6 +237,7 @@ namespace BulkNotes
             if (action == BulkAction.SetTag)
                 return tag != null && t.Tags != null && t.Tags.Count == 1 && t.Tags[0] == tag.Id;
             if (action == BulkAction.Resolve) return t.IsResolved;
+            if (action == BulkAction.Unresolve) return !t.IsResolved;
             if (action == BulkAction.MarkRead) return t.IsRead;
             if (action == BulkAction.MarkUnread) return !t.IsRead;
             return string.Equals(t.AssignedUser ?? "", user ?? "", StringComparison.OrdinalIgnoreCase);
@@ -260,6 +273,11 @@ namespace BulkNotes
                 lines.Add(string.Format(s.ResNoLock, project.ShortName));
                 return string.Join(Environment.NewLine, lines.ToArray());
             }
+            if (r.NoUnresolve)
+            {
+                lines.Add(string.Format(s.ResNoUnresolve, project.ShortName));
+                return string.Join(Environment.NewLine, lines.ToArray());
+            }
             if (r.NoSetTag)
             {
                 lines.Add(string.Format(s.ResNoSetTag, project.ShortName));
@@ -283,6 +301,8 @@ namespace BulkNotes
                 lines.Add(string.Format(s.ResMarkedRead, confirmed, project.ShortName));
             else if (r.Action == BulkAction.MarkUnread)
                 lines.Add(string.Format(s.ResMarkedUnread, confirmed, project.ShortName));
+            else if (r.Action == BulkAction.Unresolve)
+                lines.Add(string.Format(s.ResUnresolved, confirmed, project.ShortName));
             else if (r.Action == BulkAction.SetTag)
                 lines.Add(string.Format(s.ResTagged, confirmed, project.ShortName, r.Tag.Name));
             else
@@ -294,7 +314,8 @@ namespace BulkNotes
                 lines.Add(string.Format(r.Action == BulkAction.Resolve ? s.ResSkippedResolved
                     : r.Action == BulkAction.MarkRead ? s.ResSkippedRead
                     : r.Action == BulkAction.MarkUnread ? s.ResSkippedUnread
-                    : r.Action == BulkAction.SetTag ? s.ResSkippedTagged : s.ResSkippedAssigned, r.Skipped.Count));
+                    : r.Action == BulkAction.SetTag ? s.ResSkippedTagged
+                    : r.Action == BulkAction.Unresolve ? s.ResSkippedUnresolved : s.ResSkippedAssigned, r.Skipped.Count));
                 foreach (string d in r.Skipped) lines.Add("  " + d);
             }
             if (r.CannotTag.Count > 0)

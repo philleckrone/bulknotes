@@ -23,6 +23,8 @@ namespace BulkNotesTests
     ///   TestHost markunread PROJ WHERE [filters]            marks them unread for the test user
     ///   TestHost settag PROJ TAGID WHERE [filters] [--comment T]   gives them only that tag (1.7;
     ///                                                       BN_NOSETTAG=1: a Paratext that does not allow it)
+    ///   TestHost unresolve PROJ WHERE [filters] [--comment T]   marks them unresolved (1.8;
+    ///                                                       BN_NOUNRESOLVE=1: a Paratext that does not allow it)
     ///   TestHost form PROJ [OTHER...] [--lang L] [--ref BOOK CH [V]]
     /// filters: --status open|resolved|all (default open)  --created NAME  --commented NAME
     ///          --assigned NAME|-  --from yyyy-mm-dd  --to yyyy-mm-dd  --last (dates of last comment)
@@ -75,6 +77,7 @@ namespace BulkNotesTests
                 case "markunread":
                 case "assign":
                 case "settag":
+                case "unresolve":
                 {
                     int i = 2;
                     string user = null;
@@ -98,17 +101,19 @@ namespace BulkNotesTests
                     BulkAction action = args[0] == "resolve" ? BulkAction.Resolve
                         : args[0] == "markread" ? BulkAction.MarkRead
                         : args[0] == "markunread" ? BulkAction.MarkUnread
-                        : args[0] == "settag" ? BulkAction.SetTag : BulkAction.Assign;
+                        : args[0] == "settag" ? BulkAction.SetTag
+                        : args[0] == "unresolve" ? BulkAction.Unresolve : BulkAction.Assign;
                     Dictionary<INoteProject, IList<TagInfo>> tags = NoteReader.TagLists(projects.Cast<INoteProject>(), s);
                     List<BulkReport> reports = BulkRunner.RunAll(action, notes, user, comment, s,
                         p => NoteReader.Read(new[] { p }, bookNum, chapter, true, tags, null), tag);
                     Console.WriteLine("ITEMS " + notes.Count);
                     Console.WriteLine(BulkRunner.DescribeAll(reports, s));
-                    Console.WriteLine(string.Format("DONE {0} SKIPPED {1} FAILED {2} NOTCONFIRMED {3} NOLOCK {4} NOTACTIVE {5} NOMARKREAD {6} READNOTMARKED {7} NOSETTAG {8} CANNOTTAG {9}",
+                    Console.WriteLine(string.Format("DONE {0} SKIPPED {1} FAILED {2} NOTCONFIRMED {3} NOLOCK {4} NOTACTIVE {5} NOMARKREAD {6} READNOTMARKED {7} NOSETTAG {8} CANNOTTAG {9} NOUNRESOLVE {10}",
                         reports.Sum(r => r.Done.Count), reports.Sum(r => r.Skipped.Count), reports.Sum(r => r.Failed.Count),
                         reports.Sum(r => r.NotConfirmed.Count), reports.Any(r => r.NoLock), reports.Sum(r => r.NotActive.Count),
                         reports.Any(r => r.NoMarkRead), reports.Sum(r => r.ReadNotMarked),
-                        reports.Any(r => r.NoSetTag), reports.Sum(r => r.CannotTag.Count)));
+                        reports.Any(r => r.NoSetTag), reports.Sum(r => r.CannotTag.Count),
+                        reports.Any(r => r.NoUnresolve)));
                     return 0;
                 }
                 case "form":
