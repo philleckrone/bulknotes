@@ -26,6 +26,8 @@ param(
     # Zoom into the boxed controls in each step (written as BulkNotes_Demo_XX_zoom.mp4).
     [switch]$Zoom,
     # No narration: each step stays up as long as its subtitle takes to read (for testing).
+    # How many steps each pass of the video join takes (fewer = less memory).
+    [int]$JoinSteps = 6,
     [switch]$NoVoice,
     # Background music (looped, kept soft; lowered further while the voice speaks). '' = none.
     [string]$Music = 'C:\Users\Pleckrone\Dropbox\Camtasia work\Background Music Files\Aetheric - Coconut Kind of Love (freetouse.com).mp3',
@@ -326,6 +328,17 @@ function Box($els, $f) {
 # $pointEl: an element to put the pointer on instead (e.g. the chosen item of an open list).
 function Step($id, $groups, $pointer = -1, $dialog = $null, $pointEl = $null) {
     Start-Sleep -Milliseconds 400
+    # A list opened by OpenList must still be open (it once closed before the copy: the step showed
+    # only its box; CB_GETDROPPEDSTATE).
+    if ($script:openCombo) {
+        for ($k = 0; $k -lt 5 -and [int][DmWin]::SendMessage($script:openCombo, 0x157, [IntPtr]::Zero, [IntPtr]::Zero) -eq 0; $k++) {
+            "  list closed before $id, opened again" | Out-Host
+            [DmWin]::SendMessage($script:openCombo, 0x14F, [IntPtr]1, [IntPtr]::Zero) | Out-Null
+            Start-Sleep -Milliseconds 1000
+        }
+        if ([int][DmWin]::SendMessage($script:openCombo, 0x157, [IntPtr]::Zero, [IntPtr]::Zero) -eq 0) { throw "the list of $id would not stay open" }
+        Start-Sleep -Milliseconds 400
+    }
     $main = Capture ([IntPtr]$script:win.Current.NativeWindowHandle)
     $boxes = @()
     foreach ($grp in $groups) { $b = Box @($grp) $main.Rect; if ($b) { $boxes += , $b } }
@@ -349,10 +362,12 @@ function Step($id, $groups, $pointer = -1, $dialog = $null, $pointEl = $null) {
 
 # Opens a combo box's list (CB_SHOWDROPDOWN; the mouse is not used), so a step shows the choices
 # (the user's request). Returns the open list and its selected item (UI Automation), or $null.
+$script:openCombo = $null
 function OpenList($comboEl) {
     $h = [IntPtr]$comboEl.Current.NativeWindowHandle
     [DmWin]::SendMessage($h, 0x14F, [IntPtr]1, [IntPtr]::Zero) | Out-Null
     Start-Sleep -Milliseconds 800
+    $script:openCombo = $h
     $lc = New-Object Windows.Automation.PropertyCondition ($AE::ControlTypeProperty, $CT::List)
     $list = $comboEl.FindFirst($Scope::Descendants, $lc)
     if (-not $list) {
@@ -369,6 +384,7 @@ function OpenList($comboEl) {
     @{ List = $list; Selected = $sel }
 }
 function CloseList($comboEl) {
+    $script:openCombo = $null
     [DmWin]::SendMessage([IntPtr]$comboEl.Current.NativeWindowHandle, 0x14F, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
     Start-Sleep -Milliseconds 500
 }
@@ -407,8 +423,23 @@ $ol = OpenList $scopeEl
 Step 's02_scope' @(@($scopeEl, $ol.List), @(CountsEl)) -1 $null $ol.Selected
 CloseList $scopeEl
 
+# Note type (1.10): the whole project, every status; Regular notes (the default) hides the two
+# Wordlist / Biblical Terms notes, then Biblical Terms notes shows the Word / Term column.
 ChooseIndex 'Scope' 3 | Out-Null
 ChooseIndex 'Status' 2 | Out-Null
+$typeEl = ComboEl 'Type'
+if ([DmWin]::ComboItem([IntPtr]$typeEl.Current.NativeWindowHandle, 1) -ne [DmWin]::ComboItem([IntPtr]$typeEl.Current.NativeWindowHandle, [int][DmWin]::SendMessage([IntPtr]$typeEl.Current.NativeWindowHandle, 0x147, [IntPtr]::Zero, [IntPtr]::Zero))) { throw 'Note type is not Regular notes at the start' }
+if ((CountsEl).Current.Name -notmatch (T '2 hidden by Note type' '2 oculta' '2 masqu')) { throw "count line: $((CountsEl).Current.Name)" }
+$ol = OpenList $typeEl
+Step 's02b_type' @(@($typeEl, $ol.List), @(CountsEl)) -1 $null $ol.Selected
+CloseList $typeEl
+ChooseIndex 'Type' 3 | Out-Null
+$colTerm = T 'Word / Term' "Palabra / t$([char]0xE9)rmino" 'Mot / terme'
+$termCell = Cell $colTerm 0 $CT::Edit
+if (-not $termCell) { throw 'no Word / Term column' }
+"term: $($termCell.GetCurrentPropertyValue([Windows.Automation.ValuePattern]::ValueProperty))"
+Step 's02c_terms' @(@($typeEl), @((Header $colTerm), $termCell)) -1
+ChooseIndex 'Type' 0 | Out-Null
 HeaderClick $colRef
 if ((FirstRef) -ne 'ACT 2:15') { HeaderClick $colRef }
 GridKey 0x21 4          # Page Up: the first row current
@@ -490,6 +521,34 @@ Start-Sleep -Milliseconds 800
 $dlg = FindDialog
 AnswerYes $dlg
 Step 's11_assigned' @(@((Header $colAssigned), (Cell $colAssigned 2 $CT::Edit)), @(EditEl 'Results')) -1
+
+# Change tag (1.7): every listed note gets only the tag Claridad.
+$tickAll = Press (T '^Tick all listed$' '^Marcar todas las mostradas$' "^Cocher toutes les notes affich$([char]0xE9)es$")
+$setTagEl = Choose 'SetTagTo' '^Claridad$'
+$setTagBtn = WaitButton (T '^Change tag of ticked \(3\)$' '^Cambiar etiqueta de marcadas \(3\)$' "^Changer l'$([char]0xE9)tiquette des coch$([char]0xE9)es \(3\)$")
+$ol = OpenList $setTagEl
+Step 's11b_tag' @(@($tickAll), @($setTagEl, $ol.List), @($setTagBtn)) -1 $null $ol.Selected
+CloseList $setTagEl
+[DmWin]::PressButton([IntPtr]$setTagBtn.Current.NativeWindowHandle)
+Start-Sleep -Milliseconds 800
+AnswerYes (FindDialog)
+$tagFilter = Choose 'Tag' '^Claridad$'
+if ((CountsEl).Current.Name -notmatch ': (\d+)\D+(\d+)' -or [int]$Matches[2] -ne 3) { throw "after Change tag: $((CountsEl).Current.Name)" }
+Step 's11c_tagged' @(@(EditEl 'Results'), @($tagFilter), @(CountsEl)) -1
+ChooseIndex 'Tag' 0 | Out-Null
+
+# Unresolve (1.8): the resolved notes of Mark 2 (the two resolved above among them) opened again.
+$statusEl = ChooseIndex 'Status' 1
+$tickAll = Press (T '^Tick all listed$' '^Marcar todas las mostradas$' "^Cocher toutes les notes affich$([char]0xE9)es$")
+$unresolveBtn = WaitButton (T '^Unresolve ticked \([1-9]' '^Marcar como no resueltas \([1-9]' "^Marquer comme non r$([char]0xE9)solues \([1-9]")
+[DmWin]::PressButton([IntPtr]$unresolveBtn.Current.NativeWindowHandle)
+Start-Sleep -Milliseconds 800
+$dlg = FindDialog
+Step 's11d_unresolve' @(@($statusEl), @($tickAll), @($unresolveBtn)) -1 $dlg
+AnswerYes $dlg
+if ((CountsEl).Current.Name -notmatch ': (\d+)\D+(\d+)' -or [int]$Matches[2] -ne 0) { throw "after Unresolve: $((CountsEl).Current.Name)" }
+Step 's11e_unresolved' @(@(EditEl 'Results'), @(CountsEl)) -1
+ChooseIndex 'Status' 0 | Out-Null
 
 $goto = ByText (T '^Go to in Paratext$' "^Ir al vers$([char]0xED)culo en Paratext$" '^Aller au verset dans Paratext$')
 Step 's12_goto' @(, @($goto)) 0
@@ -856,8 +915,8 @@ for ($k = 1; $k -lt $count; $k++) {
 }
 $fadeInFirst = 0.8; $endHold = 1.5
 # Each step: its join in, a breath, the voice (or the reading time), a pause, its join out.
-$args2 = @('-hide_banner', '-loglevel', 'error', '-y')
-$durs = @(); $leads = @(); $voiceIdx = @{}; $videoIdx = @{}
+$vIn = @{}; $aIn = @()
+$durs = @(); $leads = @(); $voiceIdx = @{}
 $idx = 0
 for ($n = 0; $n -lt $count; $n++) {
     $id = $order[$n]
@@ -919,7 +978,8 @@ for ($n = 0; $n -lt $count; $n++) {
         $clip = Join-Path $Work ('{0:D2}_cues.mp4' -f $n)
         & $ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i $listFile -vf 'fps=30,format=yuv420p' -t (Num $dur) -c:v libx264 -preset veryfast -crf 12 -tune stillimage $clip
         if ($LASTEXITCODE -ne 0) { throw "ffmpeg failed on the cues of $id" }
-        $args2 += @('-i', $clip)
+        # One decoder thread per input: 30+ inputs with a thread pool each ran ffmpeg out of memory.
+        $vIn[$n] = @('-threads', '1', '-i', $clip)
     }
     elseif ($zooms.ContainsKey($n)) {
         $zf = $zooms[$n]
@@ -931,30 +991,54 @@ for ($n = 0; $n -lt $count; $n++) {
         $lines += (& $q $zf[-1])     # the concat reader ignores the last duration
         $listFile = Join-Path $Work ('{0:D2}_zoom.txt' -f $n)
         [IO.File]::WriteAllLines($listFile, $lines)
-        $args2 += @('-f', 'concat', '-safe', '0', '-i', $listFile)
+        $vIn[$n] = @('-f', 'concat', '-safe', '0', '-i', $listFile)
     }
-    else { $args2 += @('-loop', '1', '-framerate', '30', '-t', (Num $dur), '-i', $frame) }
-    $videoIdx[$n] = $idx; $idx++
-    if ($wav) { $args2 += @('-i', $wav); $voiceIdx[$n] = $idx; $idx++ }
+    else { $vIn[$n] = @('-threads', '1', '-loop', '1', '-framerate', '30', '-t', (Num $dur), '-i', $frame) }
+    if ($wav) { $aIn += @('-i', $wav); $voiceIdx[$n] = $idx; $idx++ }
     "step $id $(Num $dur)s"
 }
 if (-not $NoVoice -and -not $azure) { $tts.Dispose() }
-if ($musicOn) { $args2 += @('-stream_loop', '-1', '-i', $Music); $musicIdx = $idx; $idx++ }
+if ($musicOn) { $aIn += @('-stream_loop', '-1', '-i', $Music); $musicIdx = $idx; $idx++ }
 
-# Video: xfade joins. Each join starts $joinLen before the end of what is joined so far.
+# The length of the video: each join starts $joinLen before the end of what is joined so far.
+$total = $durs[0]
+for ($k = 1; $k -lt $count; $k++) { $total += $durs[$k] - $joinLen[$k] }
+# Newer ffmpeg reads an option's value from a file with -/option; older ones had -filter_complex_script.
+$fromFile = if ((& $ffmpeg -hide_banner -h long 2>&1 | Out-String) -match 'filter_complex_script') { '-filter_complex_script' } else { '-/filter_complex' }
+
+# Video: xfade joins, in passes of $JoinSteps steps (as in the Custom Versification demo). One join
+# of every step and every voice at once ran ffmpeg out of memory; each pass starts from the video so far.
+$part = $null; $partLen = 0.0; $n = 0; $pass = 0
+$videoFile = Join-Path $Work 'video.mp4'
+while ($n -lt $count) {
+    $a = @('-hide_banner', '-loglevel', 'error', '-y'); $f = @(); $i = 0; $prev = $null; $len = 0.0
+    if ($part) { $a += @('-threads', '1', '-i', $part); $f += '[0:v]settb=AVTB,setpts=PTS-STARTPTS[p]'; $prev = 'p'; $len = $partLen; $i = 1 }
+    $end = [Math]::Min($count, $n + $JoinSteps)
+    for ($m = $n; $m -lt $end; $m++) {
+        $a += $vIn[$m]
+        $f += "[${i}:v]fps=30,format=yuv420p,setsar=1,trim=0:$(Num $durs[$m]),settb=AVTB,setpts=PTS-STARTPTS[v$m]"
+        if (-not $prev) { $prev = "v$m"; $len = $durs[$m] }
+        else {
+            $f += "[$prev][v$m]xfade=transition=$($joinType[$m]):duration=$(Num $joinLen[$m]):offset=$(Num ($len - $joinLen[$m]))[x$m]"
+            $prev = "x$m"; $len += $durs[$m] - $joinLen[$m]
+        }
+        $i++
+    }
+    $last = $end -eq $count
+    if ($last) { $f += "[$prev]fade=t=in:st=0:d=$(Num $fadeInFirst),fade=t=out:st=$(Num ($total - 1.2)):d=1.2[vout]"; $out = $videoFile }
+    else { $f += "[$prev]null[vout]"; $out = Join-Path $Work ('part{0}.mp4' -f $pass) }
+    $script = Join-Path $Work ('filter_v{0}.txt' -f $pass)
+    [IO.File]::WriteAllText($script, ($f -join ";`n"))
+    # The passes between keep a high quality (crf 12); the last is the standard's crf 18.
+    $q = if ($last) { @('-preset', 'medium', '-crf', '18') } else { @('-preset', 'veryfast', '-crf', '12') }
+    $a += @($fromFile, $script, '-map', '[vout]', '-an', '-t', (Num $len), '-c:v', 'libx264') + $q + @('-tune', 'stillimage', '-r', '30', '-threads', '4', $out)
+    & $ffmpeg @a
+    if ($LASTEXITCODE -ne 0) { throw "ffmpeg failed (video, pass $pass)" }
+    if ($part) { Remove-Item -LiteralPath $part -Force }
+    $part = $out; $partLen = $len; $n = $end; $pass++
+}
+
 $f = @()
-for ($n = 0; $n -lt $count; $n++) {
-    $f += "[$($videoIdx[$n]):v]fps=30,format=yuv420p,setsar=1,trim=0:$(Num $durs[$n]),settb=AVTB,setpts=PTS-STARTPTS[v$n]"
-}
-$length = $durs[0]; $vPrev = 'v0'
-for ($k = 1; $k -lt $count; $k++) {
-    $f += "[$vPrev][v$k]xfade=transition=$($joinType[$k]):duration=$(Num $joinLen[$k]):offset=$(Num ($length - $joinLen[$k]))[xv$k]"
-    $vPrev = "xv$k"
-    $length += $durs[$k] - $joinLen[$k]
-}
-$total = $length
-$f += "[$vPrev]fade=t=in:st=0:d=$(Num $fadeInFirst),fade=t=out:st=$(Num ($total - 1.2)):d=1.2[vout]"
-
 # Audio: the voices, each delayed to its place, joined with the same overlaps; the music under it.
 $mix = $null
 if (-not $NoVoice) {
@@ -985,17 +1069,18 @@ if ($musicOn) {
 if (-not $mix) { $f += "anullsrc=r=48000:cl=stereo,atrim=0:$(Num $total)[silence]"; $mix = 'silence' }
 $f += "[$mix]afade=t=out:st=$(Num ($total - 1.2)):d=1.2[aout]"
 
-$script = Join-Path $Work 'filter.txt'
+$script = Join-Path $Work 'filter_a.txt'
 [IO.File]::WriteAllText($script, ($f -join ";`n"))
+$audioFile = Join-Path $Work 'audio.m4a'
+$a = @('-hide_banner', '-loglevel', 'error', '-y') + $aIn + @($fromFile, $script, '-map', '[aout]', '-t', (Num $total), '-c:a', 'aac', '-b:a', '160k', $audioFile)
+& $ffmpeg @a
+if ($LASTEXITCODE -ne 0) { throw 'ffmpeg failed (audio)' }
+
+# The two together.
 $suffix = $(if ($Zoom) { '_zoom' } else { '' }) + $(if ($NoVoice) { '_novoice' } else { '' })
 $outFile = Join-Path $here ("BulkNotes_Demo_{0}{1}.mp4" -f $Lang.ToUpper(), $suffix)
-# Newer ffmpeg reads an option's value from a file with -/option; older ones had -filter_complex_script.
-$fromFile = if ((& $ffmpeg -hide_banner -h long 2>&1 | Out-String) -match 'filter_complex_script') { '-filter_complex_script' } else { '-/filter_complex' }
-$args2 += @($fromFile, $script, '-map', '[vout]', '-map', '[aout]', '-t', (Num $total),
-    '-c:v', 'libx264', '-preset', 'medium', '-tune', 'stillimage', '-crf', '18', '-r', '30',
-    '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', $outFile)
-& $ffmpeg @args2
-if ($LASTEXITCODE -ne 0) { throw 'ffmpeg failed' }
+& $ffmpeg -hide_banner -loglevel error -y -i $videoFile -i $audioFile -map 0:v -map 1:a -c copy -t (Num $total) -movflags +faststart $outFile
+if ($LASTEXITCODE -ne 0) { throw 'ffmpeg failed (joining picture and sound)' }
 
 # The YouTube description (the standard, section 12), with each step's question ('q' in
 # narration.json) at the time its step is fully on screen in this video: the end of the join into

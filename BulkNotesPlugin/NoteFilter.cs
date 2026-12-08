@@ -20,6 +20,15 @@ namespace BulkNotes
         Read = 2,
     }
 
+    /// <summary>Which kinds of note are listed (1.10, a user's request).</summary>
+    public enum TypeFilter
+    {
+        All = 0,
+        Regular = 1,
+        Wordlist = 2,
+        BiblicalTerms = 3,
+    }
+
     public enum DateField
     {
         /// <summary>The date of the first comment.</summary>
@@ -37,6 +46,9 @@ namespace BulkNotes
         public StatusFilter Status = StatusFilter.Unresolved;
         /// <summary>With Status: Resolved + Unread finds the resolved notes not read yet.</summary>
         public ReadFilter Read = ReadFilter.Any;
+        /// <summary>Regular, Wordlist or Biblical Terms notes. Notes whose type is unknown (no notes
+        /// files) pass every choice.</summary>
+        public TypeFilter Type = TypeFilter.All;
         /// <summary>The author of the first comment.</summary>
         public string CreatedBy;
         /// <summary>The author of any comment.</summary>
@@ -69,6 +81,7 @@ namespace BulkNotes
             if (Status == StatusFilter.Resolved && !t.IsResolved) return false;
             if (Read == ReadFilter.Unread && t.IsRead) return false;
             if (Read == ReadFilter.Read && !t.IsRead) return false;
+            if (!TypeMatches(t)) return false;
             if (Verse > 0 && !t.Covers(Verse)) return false;
             if (TagName != null && (t.TagNames == null || !t.TagNames.Any(n => Same(n, TagName)))) return false;
             if (!string.IsNullOrEmpty(CreatedBy) && !Same(t.CreatedBy, CreatedBy)) return false;
@@ -89,10 +102,24 @@ namespace BulkNotes
             if (!string.IsNullOrEmpty(Text))
             {
                 string words = Text.Trim();
-                if (words.Length > 0 && !Contains(t.SelectedText, words) && !t.Comments.Any(c => Contains(c.Text, words)))
+                if (words.Length > 0 && !Contains(t.SelectedText, words) && !Contains(t.WordOrTerm, words) && !t.Comments.Any(c => Contains(c.Text, words)))
                     return false;
             }
             return true;
+        }
+
+        /// <summary>True when the note is of the chosen type (or its type is unknown).</summary>
+        public bool TypeMatches(NoteThread t)
+        {
+            if (Type == TypeFilter.All) return true;
+            NoteType? type = t.Type;
+            if (type == null) return true;
+            switch (Type)
+            {
+                case TypeFilter.Regular: return type == NoteType.Regular;
+                case TypeFilter.Wordlist: return type == NoteType.Wordlist;
+                default: return type == NoteType.BiblicalTerm;
+            }
         }
 
         public IList<NoteThread> Apply(IEnumerable<NoteThread> notes)

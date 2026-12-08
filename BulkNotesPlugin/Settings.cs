@@ -30,6 +30,9 @@ namespace BulkNotes
         public bool Follow = true;
         public StatusFilter Status = StatusFilter.Unresolved;
         public ReadFilter Read = ReadFilter.Any;
+        /// <summary>The kind of note listed (1.10); Regular notes by default (the user's choice), so
+        /// Wordlist and Biblical Terms notes are hidden until chosen.</summary>
+        public TypeFilter Type = TypeFilter.Regular;
         public DateField DateField = DateField.Created;
         /// <summary>The filter rows are hidden (only the summary line shows).</summary>
         public bool HideFilters;
@@ -56,6 +59,7 @@ namespace BulkNotes
                 s.Follow = !string.Equals(Value(root, "Follow"), "false", StringComparison.OrdinalIgnoreCase);
                 s.Status = (StatusFilter)Number(root, "Status", (int)StatusFilter.Unresolved, 2);
                 s.Read = (ReadFilter)Number(root, "Read", (int)ReadFilter.Any, 2);
+                s.Type = (TypeFilter)Number(root, "Type", (int)TypeFilter.Regular, 3);
                 s.DateField = (DateField)Number(root, "DateField", (int)DateField.Created, 1);
                 s.HideFilters = string.Equals(Value(root, "HideFilters"), "true", StringComparison.OrdinalIgnoreCase);
             }
@@ -92,6 +96,7 @@ namespace BulkNotes
                     w.WriteElementString("Follow", Follow ? "true" : "false");
                     w.WriteElementString("Status", ((int)Status).ToString());
                     w.WriteElementString("Read", ((int)Read).ToString());
+                    w.WriteElementString("Type", ((int)Type).ToString());
                     w.WriteElementString("DateField", ((int)DateField).ToString());
                     w.WriteElementString("HideFilters", HideFilters ? "true" : "false");
                     w.WriteEndElement();

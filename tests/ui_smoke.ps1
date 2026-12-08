@@ -25,6 +25,10 @@
    14. Unresolve (1.8): the layout (Unresolve right of Resolve, Assign on that line; the Comment
        box below the Change tag list), then Status Resolved, Tick all, "Unresolve ticked", Yes:
        2 comments with Status todo, the resolved list empties, the notes are open again.
+   15. Note type (1.10): with no settings the list shows Regular notes (ACT 2:10 Wordlist and
+       ACT 2:12 Biblical Terms hidden, counted on the count line), the Word / Term column only for
+       the other types, its text for each, sorting by it, and the choice remembered.
+  Scenarios 1-14 start from settings with Note type = All notes, as before 1.10.
   The mouse is never moved: clicks and choices are posted to the test window only.
 
 .EXAMPLE
@@ -174,6 +178,8 @@ FreshProjects
 if (Test-Path $readStatus) { Remove-Item $readStatus }
 $settings = Join-Path $Out 'settings.xml'
 if (Test-Path $settings) { Remove-Item $settings }
+# Scenarios 1-14 were written before Note type (1.10): they list every kind of note.
+[IO.File]::WriteAllText($settings, '<BulkNotes><Type>0</Type></BulkNotes>')
 
 # ------------------------------------------------------------ helpers
 $script:proc = $null
@@ -326,8 +332,12 @@ function AnswerButton($buttonPattern) {
         ForEach-Object { $_.Current.Name }) -join ' '
     $yes = @($dialog.FindAll($Scope::Descendants, [Windows.Automation.Condition]::TrueCondition)) |
         Where-Object { $_.Current.Name -match $buttonPattern } | Select-Object -First 1
-    [BnWin]::PressButton([IntPtr]$yes.Current.NativeWindowHandle)
-    Start-Sleep -Milliseconds 1500
+    # A click posted the moment the message box appears can be lost: press again until it closes.
+    for ($k = 0; $k -lt 4; $k++) {
+        [BnWin]::PressButton([IntPtr]$yes.Current.NativeWindowHandle)
+        Start-Sleep -Milliseconds 1500
+        try { if ($dialog.Current.IsOffscreen -or -not $dialog.Current.ProcessId) { break } } catch { break }
+    }
     $text
 }
 function Written {
@@ -415,7 +425,9 @@ function HeaderClick($name) {
     $hd = All | Where-Object { $_.Current.ControlType -eq $CT::Header -and $_.Current.Name -eq $name } | Select-Object -First 1
     $g = All | Where-Object { $_.Current.ControlType -eq $CT::Table } | Select-Object -First 1
     $a = $hd.Current.BoundingRectangle; $b = $g.Current.BoundingRectangle
-    [BnWin]::ClickAt([IntPtr]$g.Current.NativeWindowHandle, ($a.X + $a.Width / 2 - $b.X) / $b.Width, ($a.Y + $a.Height / 2 - $b.Y) / $b.Height)
+    # A header cut off at the grid's right edge (Word / Term, 1.10) is clicked in its visible part.
+    $x = [math]::Min($a.X + $a.Width / 2, $b.X + $b.Width - 40)
+    [BnWin]::ClickAt([IntPtr]$g.Current.NativeWindowHandle, ($x - $b.X) / $b.Width, ($a.Y + $a.Height / 2 - $b.Y) / $b.Height)
     Start-Sleep -Milliseconds 700
 }
 HeaderClick $colRef
@@ -690,6 +702,53 @@ Check 'unresolve: none resolved left, results say 2' ((Counts)[1] -eq 0 -and (Re
 Shot '14_unresolved.png'
 ChooseIndex 'Status' 0
 Check 'unresolve: they are open again (7 unresolved)' ((Counts)[1] -eq 7) (CountsText)
+CloseWindow | Out-Null
+
+# ------------------------------------------------------------ 15. note type (1.10)
+FreshProjects
+Remove-Item $settings
+Launch $null
+$colTerm = T 'Word / Term' "Palabra / t$([char]0xE9)rmino" 'Mot / terme'
+$logos = "$([char]0x3BB)$([char]0x3CC)$([char]0x3B3)$([char]0x3BF)$([char]0x3C2) (logos) word, message"
+function TermHeader { All | Where-Object { $_.Current.ControlType -eq $CT::Header -and $_.Current.Name -eq $colTerm } | Select-Object -First 1 }
+ChooseIndex 'Scope' 3
+ChooseIndex 'Status' 2
+Check 'type: Regular notes by default' ((ComboText 'Type') -eq (T 'Regular notes' 'Notas normales' 'Notes ordinaires')) (ComboText 'Type')
+$refs = Refs
+$c = Counts
+Check 'type: Regular hides the Wordlist and Biblical Terms notes, the count line says 2 hidden' (
+    $refs -notcontains 'ACT 2:10' -and $refs -notcontains 'ACT 2:12' -and $c[1] -eq $c[0] - 2 -and
+    (CountsText) -match (T '2 hidden by Note type' '2 oculta' '2 masqu')) "$(CountsText) / $($refs -join ',')"
+Check 'type: no Word / Term column for regular notes' (-not (TermHeader)) ''
+Check 'type: the filter line names the type' ((SummaryText) -match [regex]::Escape((T 'Note type:' 'Tipo de nota:' 'Type de note :'))) (SummaryText)
+ChooseIndex 'Type' 2
+$refs = Refs
+Check 'type: Wordlist notes = ACT 2:10, word "palabra"' (($refs -join ',') -eq 'ACT 2:10' -and (TermHeader) -and (CellValue (Cell $colTerm 0 $CT::Edit)) -eq 'palabra') "$($refs -join ',')"
+ChooseIndex 'Type' 3
+$refs = Refs
+$term = CellValue (Cell $colTerm 0 $CT::Edit)
+Check 'type: Biblical Terms notes = ACT 2:12, lemma (translit) gloss' (($refs -join ',') -eq 'ACT 2:12' -and $term -eq $logos) "$($refs -join ',') / $term"
+Shot '15_terms.png'
+Check 'type: remembered' ((Get-Content $settings -Raw) -match '<Type>3</Type>') ''
+CloseWindow | Out-Null
+Launch $null
+Check 'type: reopened on Biblical Terms notes' ((ComboText 'Type') -eq (T 'Biblical Terms notes' "Notas de T$([char]0xE9)rminos b$([char]0xED)blicos" 'Notes des Termes bibliques')) (ComboText 'Type')
+ChooseIndex 'Scope' 3
+ChooseIndex 'Status' 2
+ChooseIndex 'Type' 0
+# Ascending puts the notes without a word first, so click until a word/term note is on top
+# (UI Automation gives an empty cell's value as the text "(null)").
+for ($k = 0; $k -lt 3; $k++) {
+    HeaderClick $colTerm
+    Start-Sleep -Milliseconds 500
+    $v = CellValue (Cell $colTerm 0 $CT::Edit)
+    if ($v -and $v -ne '(null)') { break }
+}
+$top = @((Refs)[0], (Refs)[1]) | Sort-Object
+Check 'type: All notes sorted by Word / Term puts the two word/term notes together' (($top -join ',') -eq 'ACT 2:10,ACT 2:12') ($top -join ',')
+Shot '15_sorted.png'
+ChooseIndex 'Type' 1
+ChooseIndex 'Status' 0
 CloseWindow | Out-Null
 
 "$failures failure(s)"

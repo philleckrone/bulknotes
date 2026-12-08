@@ -29,7 +29,7 @@ namespace BulkNotesTests
     /// filters: --status open|resolved|all (default open)  --created NAME  --commented NAME
     ///          --assigned NAME|-  --from yyyy-mm-dd  --to yyyy-mm-dd  --last (dates of last comment)
     ///          --text WORDS  --tag ID (e.g. 2, or -1 = conflict; the first project's tag of that id)
-    ///          --tagname NAME  --read read|unread  --keys K1,K2 (only these notes, by thread id)
+    ///          --tagname NAME  --read read|unread  --type all|regular|wordlist|terms (1.10, default all)  --keys K1,K2 (only these notes, by thread id)
     ///   TestHost tags PROJ                                  the tag list (id, name)
     /// list prints: key, reference, status, assigned, created by, created, last by, last date,
     /// comments, tag ids ("?" = unknown; a conflict note gets a "C" before them), row kind
@@ -203,6 +203,10 @@ namespace BulkNotesTests
             string read = Option(args, "--read");
             if (read != null) f.Read = read == "read" ? ReadFilter.Read : ReadFilter.Unread;
             f.Text = Option(args, "--text");
+            string type = Option(args, "--type");
+            if (type != null)
+                f.Type = type == "regular" ? TypeFilter.Regular : type == "wordlist" ? TypeFilter.Wordlist
+                    : type == "terms" ? TypeFilter.BiblicalTerms : TypeFilter.All;
             Dictionary<INoteProject, IList<TagInfo>> tags = NoteReader.TagLists(projects.Cast<INoteProject>(), s);
             string tag = Option(args, "--tag");
             if (tag != null)
@@ -241,7 +245,9 @@ namespace BulkNotesTests
                 t.Kind.ToString(),
                 t.FirstText.Replace("\n", " / "),
                 t.Project != null ? t.Project.ShortName : "",
-                t.IsRead ? "read" : "unread" }));
+                t.IsRead ? "read" : "unread",
+                t.Type.HasValue ? t.Type.Value.ToString() : "?",
+                t.WordOrTerm }));
         }
     }
 }

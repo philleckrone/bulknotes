@@ -71,6 +71,7 @@ namespace BulkNotes
         private readonly CheckBox chkFollow = new CheckBox();
         private readonly ComboBox cboStatus = new ComboBox();
         private readonly ComboBox cboRead = new ComboBox();
+        private readonly ComboBox cboType = new ComboBox();
         private readonly ComboBox cboCreated = new ComboBox();
         private readonly ComboBox cboCommented = new ComboBox();
         private readonly ComboBox cboAssigned = new ComboBox();
@@ -189,6 +190,13 @@ namespace BulkNotes
             nav.Controls.Add(btnPrev);
             nav.Controls.Add(btnNext);
             nav.Controls.Add(chkFollow);
+            // Note type (1.10) is on this line: it says what is shown, and stays when filters are hidden.
+            // Label and box in one group, so a narrow window never splits them (Spanish did).
+            var typeGroup = NewGroup();
+            typeGroup.Margin = new Padding(13, 0, 0, 0);
+            typeGroup.Controls.Add(NewLabel(s.TypeLabel));
+            typeGroup.Controls.Add(cboType);
+            nav.Controls.Add(typeGroup);
             cboScope.SelectedIndexChanged += delegate
             {
                 if (filling) return;
@@ -206,6 +214,16 @@ namespace BulkNotes
 
             // Filters: status and people
             filters1 = NewFlow();
+            SetupCombo(cboType, "Type", 175);
+            cboType.Items.AddRange(new object[] { s.TypeAll, s.TypeRegular, s.TypeWordlist, s.TypeTerms });
+            cboType.SelectedIndex = (int)settings.Type;
+            cboType.SelectedIndexChanged += delegate
+            {
+                if (filling) return;
+                settings.Type = (TypeFilter)cboType.SelectedIndex;
+                settings.Save();
+                FillGrid();
+            };
             SetupCombo(cboStatus, "Status", 120);
             cboStatus.Items.AddRange(new object[] { s.StatusUnresolved, s.StatusResolved, s.StatusAll });
             cboStatus.SelectedIndex = (int)settings.Status;
@@ -470,6 +488,7 @@ namespace BulkNotes
         private void UpdateFilterSummary()
         {
             var parts = new List<string>();
+            if (cboType.SelectedIndex > 0 && cboType.Enabled) parts.Add(s.TypeLabel + " " + cboType.Text);
             parts.Add(s.StatusLabel + " " + cboStatus.Text);
             if (cboRead.SelectedIndex > 0) parts.Add(s.ReadLabel + " " + cboRead.Text);
             AddPerson(parts, s.CreatedByLabel, cboCreated);
@@ -605,6 +624,8 @@ namespace BulkNotes
             AddTextColumn("Ref", s.ColRef, 95);
             AddTextColumn("Project", s.ColProject, 80);
             grid.Columns["Project"].Visible = false;   // shown when several projects are listed
+            // Word / Term (1.10) beside the reference, so it is seen at once; shown only when needed.
+            AddTextColumn("Term", s.ColTerm, 170);
             AddTextColumn("Status", s.ColStatus, 80);
             AddTextColumn("Read", s.ColRead, 50);
             AddTextColumn("Assigned", s.ColAssigned, 120);
@@ -768,6 +789,8 @@ namespace BulkNotes
                 if (before != null && string.Equals(((TagInfo)cboTag.Items[i]).Name, before, StringComparison.OrdinalIgnoreCase)) pick = i;
             cboTag.SelectedIndex = pick;
             cboTag.Enabled = names.Count > 0;
+            // Without notes files the type of a note cannot be told (1.10).
+            cboType.Enabled = names.Count > 0;
             filling = false;
         }
 
@@ -1080,6 +1103,7 @@ namespace BulkNotes
                 var f = new NoteFilter();
                 f.Status = (StatusFilter)Math.Max(0, cboStatus.SelectedIndex);
                 f.Read = (ReadFilter)Math.Max(0, cboRead.SelectedIndex);
+                f.Type = (TypeFilter)Math.Max(0, cboType.SelectedIndex);
                 f.CreatedBy = PersonValue(cboCreated);
                 f.CommentedBy = PersonValue(cboCommented);
                 f.AssignedTo = PersonValue(cboAssigned);
@@ -1135,6 +1159,7 @@ namespace BulkNotes
                     ticked.Contains(t.Key),
                     t.RangeReference,
                     t.Project != null ? t.Project.ShortName : "",
+                    t.WordOrTerm,
                     t.IsResolved ? s.StatusResolvedOne : s.StatusOpenOne,
                     t.IsRead ? s.ReadYes : s.ReadNo,
                     t.IsAssigned ? (t.AssignedUser == Strings.Team ? s.TeamText : t.AssignedUser) : "",
@@ -1156,6 +1181,9 @@ namespace BulkNotes
                 rows.Add(row);
             }
             grid.Rows.AddRange(rows.ToArray());
+            // The Word / Term column (1.10) only when a listed note has a word or term: it is empty
+            // for regular notes, and an empty list wider than the grid made UI Automation loop.
+            grid.Columns["Term"].Visible = shown.Any(t => t.WordOrTerm.Length > 0);
             foreach (DataGridViewColumn c in grid.Columns)
                 if (c.SortMode == DataGridViewColumnSortMode.Programmatic)
                     c.HeaderCell.SortGlyphDirection = c.Name == sortColumn
@@ -1190,6 +1218,7 @@ namespace BulkNotes
                 case "LastDate": r = a.LastDate.CompareTo(b.LastDate); break;
                 case "Count": r = a.Comments.Count.CompareTo(b.Comments.Count); break;
                 case "Tags": r = CompareText(a.TagText, b.TagText); break;
+                case "Term": r = CompareText(a.WordOrTerm, b.WordOrTerm); break;
                 case "Text": r = CompareText(a.FirstText, b.FirstText); break;
             }
             if (sortDescending) r = -r;
@@ -1228,7 +1257,9 @@ namespace BulkNotes
             listThread = t;
             if (t != null)
             {
-                if (!string.IsNullOrEmpty(t.SelectedText))
+                if (t.Type == NoteType.BiblicalTerm && t.WordOrTerm.Length > 0)
+                    lstComments.Items.Add(string.Format(s.AttachedTerm, t.WordOrTerm));
+                else if (!string.IsNullOrEmpty(t.SelectedText))
                     lstComments.Items.Add(string.Format(s.AttachedTo, t.SelectedText));
                 for (int i = 0; i < t.Comments.Count; i++)
                 {
@@ -1249,6 +1280,9 @@ namespace BulkNotes
             int n = shown.Count(t => ticked.Contains(t.Key));
             string text = string.Format(s.Counts, PlaceText, read.Count, shown.Count, n);
             if (read.Count == 0) text += "  " + s.NoNotes;
+            NoteFilter f = CurrentFilter;
+            int hidden = f.Type != TypeFilter.All ? read.Count(t => !f.TypeMatches(t)) : 0;
+            if (hidden > 0) text += "  " + string.Format(s.TypeHidden, hidden);
             lblCounts.Text = text;
             btnResolve.Text = string.Format(s.ResolveButton, n);
             btnUnresolve.Text = string.Format(s.UnresolveButton, n);

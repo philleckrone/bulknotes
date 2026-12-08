@@ -505,6 +505,32 @@ def unresolving(root):
           and 'Marquée comme non résolue.' in notes_text(p), out)
 
 
+def types(root):
+    """Note type filter and the Word / Term column (1.10)."""
+    p = fresh_fixture(root)
+    every = run(['list', p, 'ALL', '--status', 'all'])
+    allkeys = keys(every)
+    r = rows(every)
+    check('type column: FIX_palabra Wordlist, BT_logos BiblicalTerm, conflict bn16 Regular',
+          r['FIX_palabra'][14] == 'Wordlist' and r['BT_logos'][14] == 'BiblicalTerm' and r['bn16'][14] == 'Regular',
+          str([(k, v[14]) for k, v in r.items()]))
+    check('word of the Wordlist note', r['FIX_palabra'][15] == u'palabra', r['FIX_palabra'][15])
+    check('term of the Biblical Terms note = lemma (translit) gloss',
+          r['BT_logos'][15] == u'λόγος (logos) word, message', r['BT_logos'][15])
+    check('regular notes have no word/term', all(v[15] == '' for k, v in r.items() if v[14] == 'Regular'))
+    wl = keys(run(['list', p, 'ALL', '--status', 'all', '--type', 'wordlist']))
+    bt = keys(run(['list', p, 'ALL', '--status', 'all', '--type', 'terms']))
+    reg = keys(run(['list', p, 'ALL', '--status', 'all', '--type', 'regular']))
+    check('type wordlist', wl == ['FIX_palabra'], str(wl))
+    check('type terms', bt == ['BT_logos'], str(bt))
+    check('type regular = all minus those two', sorted(reg) == sorted(k for k in allkeys if k not in ('FIX_palabra', 'BT_logos')), str(reg))
+    check('type all = every note', keys(run(['list', p, 'ALL', '--status', 'all', '--type', 'all'])) == allkeys)
+    check('words filter finds the gloss', keys(run(['list', p, 'ALL', '--status', 'all', '--text', 'message'])) == ['BT_logos'])
+    out = run(['list', p, 'ALL', '--status', 'all', '--type', 'terms'], {'BN_NOFOLDER': '1'})
+    check('tags unknown: the type is unknown and every note passes',
+          sorted(keys(out)) == sorted(allkeys) and all(v[14] == '?' for v in rows(out).values()), out)
+
+
 def real_project(root):
     p = os.path.join(root, 'PDT15')
     if os.path.isdir(p):
@@ -538,6 +564,7 @@ def main():
         several(root)
         tagging(root)
         unresolving(root)
+        types(root)
         real_project(root)
     finally:
         shutil.rmtree(root, ignore_errors=True)

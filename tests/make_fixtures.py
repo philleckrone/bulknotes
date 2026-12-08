@@ -56,7 +56,9 @@ COMMENTS = [
 # none added: To Do again); bn13, bn16 conflict [-1]; FIX_palabra [-2]; BT_logos [-3]; others [1] (To Do).
 EXTRA = {
     ('FIX_palabra', '2026-06-22T09:00:00'): ('', [-2], []),
-    ('BT_logos', '2026-06-23T09:00:00'): ('', [-3], [], u'λόγος'),
+    # Paratext's <ExtraHeadingInfo>: lemma, language, transliteration, gloss, separated by U+FFFC (1.10).
+    ('BT_logos', '2026-06-23T09:00:00'): ('', [-3], [], u'λόγος',
+                                          u'￼'.join([u'λόγος', u'greek', u'logos', u'word, message'])),
     ('bn16', '2026-06-25T09:00:00'): ('conflict', [], []),
     ('bn02', '2026-09-05T09:00:00'): ('', [2], []),
     ('bn04', '2026-10-15T09:00:00'): ('', [3, 2], []),
@@ -106,6 +108,7 @@ def comment_xml(c, extras=None):
     extra = (extras or EXTRA).get((thread, date), ('', [], []))
     ctype, added, removed = extra[:3]
     term = extra[3] if len(extra) > 3 else None
+    heading = extra[4] if len(extra) > 4 else None
     lines = [u'  <Comment Thread="%s" User="%s" VerseRef="%s" Language="es" Date="%s.0000000-05:00">' % (thread, user, ref, date)]
     lines.append(u'    <SelectedText>%s</SelectedText>' % escape(selected) if selected else u'    <SelectedText />')
     lines += [u'    <StartPosition>0</StartPosition>', u'    <ContextBefore />', u'    <ContextAfter />',
@@ -113,6 +116,8 @@ def comment_xml(c, extras=None):
               u'    <ConflictType>%s</ConflictType>' % ('verseText' if ctype == 'conflict' else 'unknownConflictType'), u'    <Verse />']
     if assigned is not None:
         lines.append(u'    <AssignedUser>%s</AssignedUser>' % assigned if assigned else u'    <AssignedUser />')
+    if heading:
+        lines.append(u'    <ExtraHeadingInfo>%s</ExtraHeadingInfo>' % escape(heading))
     lines.append(u'    <HideInTextWindow>false</HideInTextWindow>')
     # Paragraphs, as Paratext writes longer comments; the tag elements come after them.
     lines.append(u'    <Contents>\n      <p>%s</p>\n    </Contents>' % escape(text) if text else u'    <Contents />')

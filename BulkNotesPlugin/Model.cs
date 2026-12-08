@@ -48,6 +48,11 @@ namespace BulkNotes
         public bool IsConflict;
         /// <summary>A comment of the note names a biblical term (&lt;BiblicalTermId&gt;): a Biblical Terms note.</summary>
         public bool IsBiblicalTermNote;
+        /// <summary>The biblical term's id (&lt;BiblicalTermId&gt;), "" when none (1.10).</summary>
+        public string TermId = "";
+        /// <summary>The note's &lt;ExtraHeadingInfo&gt;: lemma, language, transliteration and gloss
+        /// separated by U+FFFC; "" when none (1.10).</summary>
+        public string TermHeading = "";
         /// <summary>The current user has read every comment of the note (Paratext's IProjectNote.IsRead,
         /// kept per user in ThreadStatus_&lt;user&gt;.ths in the projects folder).</summary>
         public bool IsRead;
@@ -80,6 +85,59 @@ namespace BulkNotes
                 if (IsBiblicalTermNote) return true;
                 return Tags != null && (Tags.Contains(NotesFiles.SpellingTag) || Tags.Contains(NotesFiles.BiblicalTermTag));
             }
+        }
+
+        /// <summary>A note made in the Wordlist (Paratext's Spelling tag, -2) that is not a Biblical Terms note.</summary>
+        public bool IsWordlistNote
+        {
+            get { return !IsBiblicalTerm && Tags != null && Tags.Contains(NotesFiles.SpellingTag); }
+        }
+
+        /// <summary>A note made in Biblical Terms (tag -3 or a comment naming a term).</summary>
+        public bool IsBiblicalTerm
+        {
+            get { return IsBiblicalTermNote || (Tags != null && Tags.Contains(NotesFiles.BiblicalTermTag)); }
+        }
+
+        /// <summary>Regular, Wordlist or Biblical Terms note (1.10). Conflict notes are regular;
+        /// null when the tags are unknown (no notes files), so the type cannot be told.</summary>
+        public NoteType? Type
+        {
+            get
+            {
+                if (IsConflict) return NoteType.Regular;
+                if (IsBiblicalTerm) return NoteType.BiblicalTerm;
+                if (Tags == null) return null;
+                return IsWordlistNote ? NoteType.Wordlist : NoteType.Regular;
+            }
+        }
+
+        /// <summary>The word of a Wordlist note, or the term of a Biblical Terms note
+        /// ("lemma (transliteration) gloss"); "" for other notes (1.10).</summary>
+        public string WordOrTerm
+        {
+            get
+            {
+                NoteType? type = Type;
+                if (type == NoteType.BiblicalTerm) return TermText(TermId, TermHeading);
+                if (type == NoteType.Wordlist) return SelectedText ?? "";
+                return "";
+            }
+        }
+
+        /// <summary>"lemma (transliteration) gloss" from the term id and &lt;ExtraHeadingInfo&gt;
+        /// (lemma, language, transliteration, gloss separated by U+FFFC); empty parts left out.</summary>
+        public static string TermText(string id, string heading)
+        {
+            string[] parts = (heading ?? "").Split((char)0xFFFC);
+            string lemma = (id ?? "").Trim();
+            if (lemma.Length == 0 && parts.Length > 0) lemma = parts[0].Trim();
+            string translit = parts.Length > 2 ? parts[2].Trim() : "";
+            string gloss = parts.Length > 3 ? parts[3].Trim() : "";
+            string text = lemma;
+            if (translit.Length > 0 && translit != lemma) text += (text.Length > 0 ? " " : "") + "(" + translit + ")";
+            if (gloss.Length > 0) text += (text.Length > 0 ? " " : "") + gloss;
+            return text;
         }
 
         /// <summary>How the row is highlighted (the user's choice, 1.3): an unresolved conflict note
@@ -159,6 +217,14 @@ namespace BulkNotes
         {
             return verse >= Verse && verse <= Math.Max(Verse, LastVerse);
         }
+    }
+
+    /// <summary>The kind of note (1.10).</summary>
+    public enum NoteType
+    {
+        Regular,
+        Wordlist,
+        BiblicalTerm,
     }
 
     /// <summary>The highlight of a note's row.</summary>

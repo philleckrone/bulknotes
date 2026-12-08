@@ -3,7 +3,7 @@
   "comment": "Revisado en la reunión del equipo.",
   "youtube": {
     "en": {
-      "about": "Bulk Note Editing is a free Paratext 9 plugin that lists the notes of one or more projects and resolves, assigns or marks as read many of them at once. Choose a verse, a chapter, a book or the whole project, then narrow the list by status, read or unread, author, assigned person, date, words or tag (including conflict notes). Tick the notes you want, then resolve them, with an optional comment, assign them to a team member, or mark them as read or unread. The tool never deletes a note: every change is a new comment, so each note's history stays complete.",
+      "about": "Bulk Note Editing is a free Paratext 9 plugin that lists the notes of one or more projects and resolves, reopens, assigns, tags or marks as read many of them at once. Choose a verse, a chapter, a book or the whole project, then narrow the list by note type (regular notes, Wordlist notes or Biblical Terms notes, with the word or term of each), status, read or unread, author, assigned person, date, words or tag (including conflict notes). Tick the notes you want, then resolve them, with an optional comment, mark them as unresolved again, assign them to a team member, change their tag, or mark them as read or unread. The tool never deletes a note: every change is a new comment, so each note's history stays complete.",
       "download": "Download Install_Phils_tools.exe from the Paratext Plugins folder, and tick Bulk Note Editing in it:",
       "link": "https://short.do/HgUb7T",
       "credits": [
@@ -15,7 +15,7 @@
       ]
     },
     "es": {
-      "about": "Edición de notas en lote es un complemento gratuito para Paratext 9 que muestra las notas de uno o varios proyectos y resuelve, asigna o marca como leídas muchas de ellas a la vez. Elija un versículo, un capítulo, un libro o el proyecto entero, y reduzca la lista por estado, leídas o no, autor, persona asignada, fecha, palabras o etiqueta (incluidas las notas de conflicto). Marque las notas que quiere y resuélvalas, con un comentario opcional, asígnelas a un miembro del equipo, o márquelas como leídas o no leídas. La herramienta nunca borra una nota: cada cambio es un comentario nuevo, así que la historia de cada nota queda completa.",
+      "about": "Edición de notas en lote es un complemento gratuito para Paratext 9 que muestra las notas de uno o varios proyectos y resuelve, vuelve a abrir, asigna, etiqueta o marca como leídas muchas de ellas a la vez. Elija un versículo, un capítulo, un libro o el proyecto entero, y reduzca la lista por tipo de nota (normales, de la Lista de palabras o de Términos bíblicos, con la palabra o el término de cada una), estado, leídas o no, autor, persona asignada, fecha, palabras o etiqueta (incluidas las notas de conflicto). Marque las notas que quiere y resuélvalas, con un comentario opcional, márquelas de nuevo como no resueltas, asígnelas a un miembro del equipo, cambie su etiqueta, o márquelas como leídas o no leídas. La herramienta nunca borra una nota: cada cambio es un comentario nuevo, así que la historia de cada nota queda completa.",
       "download": "Descargue Install_Phils_tools.exe de la carpeta Paratext Plugins y marque Edición de notas en lote:",
       "link": "https://short.do/HgUb7T",
       "credits": [
@@ -27,7 +27,7 @@
       ]
     },
     "fr": {
-      "about": "Modification de notes en lot est un module gratuit pour Paratext 9 qui affiche les notes d'un ou de plusieurs projets et en résout, attribue ou marque comme lues un grand nombre en une fois. Choisissez un verset, un chapitre, un livre ou le projet entier, puis réduisez la liste par statut, lues ou non, auteur, personne attribuée, date, mots ou étiquette (y compris les notes de conflit). Cochez les notes voulues, puis résolvez-les, avec un commentaire facultatif, attribuez-les à un membre de l'équipe, ou marquez-les comme lues ou non lues. L'outil ne supprime jamais une note : chaque modification est un nouveau commentaire, donc l'historique de chaque note reste complet.",
+      "about": "Modification de notes en lot est un module gratuit pour Paratext 9 qui affiche les notes d'un ou de plusieurs projets et en résout, rouvre, attribue, étiquette ou marque comme lues un grand nombre en une fois. Choisissez un verset, un chapitre, un livre ou le projet entier, puis réduisez la liste par type de note (notes ordinaires, de la Liste de mots ou des Termes bibliques, avec le mot ou le terme de chacune), statut, lues ou non, auteur, personne attribuée, date, mots ou étiquette (y compris les notes de conflit). Cochez les notes voulues, puis résolvez-les, avec un commentaire facultatif, marquez-les de nouveau comme non résolues, attribuez-les à un membre de l'équipe, changez leur étiquette, ou marquez-les comme lues ou non lues. L'outil ne supprime jamais une note : chaque modification est un nouveau commentaire, donc l'historique de chaque note reste complet.",
       "download": "Téléchargez Install_Phils_tools.exe depuis le dossier Paratext Plugins et cochez Modification de notes en lot :",
       "link": "https://short.do/HgUb7T",
       "credits": [
@@ -44,18 +44,18 @@
       "id": "title",
       "en": {
         "title": "Bulk Note Editing",
-        "sub": "A Paratext tool: resolve or assign many notes at once",
-        "text": "Bulk Note Editing is a Paratext tool. It lists the notes of one or more projects, lets you narrow the list with filters, and resolves, assigns or marks as read[red] the notes you tick, all at once."
+        "sub": "A Paratext tool: resolve, assign or tag many notes at once",
+        "text": "Bulk Note Editing is a Paratext tool. It lists the notes of one or more projects, lets you narrow the list with filters, and resolves, reopens, assigns, tags or marks as read[red] the notes you tick, all at once."
       },
       "es": {
         "title": "Edición de notas en lote",
-        "sub": "Un complemento de Paratext: resolver o asignar muchas notas a la vez",
-        "text": "Edición de notas en lote es un complemento de Paratext. Muestra las notas de uno o varios proyectos, permite reducir la lista con filtros, y resuelve, asigna o marca como leídas de una vez las notas que usted marque."
+        "sub": "Un complemento de Paratext: resolver, asignar o etiquetar muchas notas a la vez",
+        "text": "Edición de notas en lote es un complemento de Paratext. Muestra las notas de uno o varios proyectos, permite reducir la lista con filtros, y resuelve, vuelve a abrir, asigna, etiqueta o marca como leídas de una vez las notas que usted marque."
       },
       "fr": {
         "title": "Modification de notes en lot",
-        "sub": "Un outil Paratext : résoudre ou attribuer de nombreuses notes à la fois",
-        "text": "Modification de notes en lot est un outil de Paratext. Il affiche les notes d'un ou de plusieurs projets, permet de réduire la liste avec des filtres, et résout, attribue ou marque comme lues en une fois les notes que vous cochez."
+        "sub": "Un outil Paratext : résoudre, attribuer ou étiqueter de nombreuses notes à la fois",
+        "text": "Modification de notes en lot est un outil de Paratext. Il affiche les notes d'un ou de plusieurs projets, permet de réduire la liste avec des filtres, et résout, rouvre, attribue, étiquette ou marque comme lues en une fois les notes que vous cochez."
       }
     },
     {
@@ -143,20 +143,53 @@
       }
     },
     {
+      "id": "s02b_type",
+      "en": {
+        "title": "Regular notes, Wordlist and Biblical Terms notes",
+        "text": "Now the whole project. Wordlist and Biblical Terms notes are about a word or a term, not a passage, so they are listed apart. {0}The Note type box chooses regular notes, Wordlist notes, Biblical Terms notes, or all notes. Regular notes is the default, {1}and the line below the list says how many notes the type hides.",
+        "q": "How do I list Wordlist or Biblical Terms notes apart from the other notes?"
+      },
+      "es": {
+        "title": "Notas normales, de la Lista de palabras y de Términos bíblicos",
+        "text": "Ahora el proyecto entero. Las notas de la Lista de palabras y de Términos bíblicos tratan de una palabra o un término, no de un pasaje, así que se muestran aparte. {0}La casilla Tipo de nota elige las notas normales, las de la Lista de palabras, las de Términos bíblicos o todas las notas. Por omisión se muestran las notas normales, {1}y la línea debajo de la lista dice cuántas notas oculta el tipo.",
+        "q": "¿Cómo muestro aparte las notas de la Lista de palabras o de Términos bíblicos?"
+      },
+      "fr": {
+        "title": "Notes ordinaires, de la Liste de mots et des Termes bibliques",
+        "text": "Voici maintenant le projet entier. Les notes de la Liste de mots et des Termes bibliques portent sur un mot ou un terme, pas sur un passage : elles sont donc affichées à part. {0}La liste Type de note choisit les notes ordinaires, les notes de la Liste de mots, celles des Termes bibliques ou toutes les notes. Par défaut, ce sont les notes ordinaires, {1}et la ligne sous la liste indique combien de notes le type masque.",
+        "q": "Comment afficher à part les notes de la Liste de mots ou des Termes bibliques ?"
+      }
+    },
+    {
+      "id": "s02c_terms",
+      "en": {
+        "title": "The word or term of each note",
+        "text": "{0}Here we choose Biblical Terms notes. {1}The Word / Term column shows each note's term: the Greek or Hebrew word, how it is said, and its meaning. For a Wordlist note, it shows the word. Click the column title to keep the notes of each word or term together."
+      },
+      "es": {
+        "title": "La palabra o el término de cada nota",
+        "text": "{0}Aquí elegimos las notas de Términos bíblicos. {1}La columna Palabra / término muestra el término de cada nota: la palabra griega o hebrea, cómo se pronuncia y su significado. Para una nota de la Lista de palabras, muestra la palabra. Haga clic en el título de la columna para mantener juntas las notas de cada palabra o término."
+      },
+      "fr": {
+        "title": "Le mot ou le terme de chaque note",
+        "text": "{0}Ici, nous choisissons les notes des Termes bibliques. {1}La colonne Mot / terme montre le terme de chaque note : le mot grec ou hébreu, sa prononciation et son sens. Pour une note de la Liste de mots, elle montre le mot. Cliquez sur le titre de la colonne pour garder ensemble les notes de chaque mot ou terme."
+      }
+    },
+    {
       "id": "s03_colours",
       "en": {
         "title": "Colours and bold",
-        "text": "Now the whole project, with resolved notes too. {0}Resolved notes are green. {1}Wordlist and Biblical Terms notes are yellow. {2}An unresolved conflict note is red. {3}Notes you have not read yet are in bold. {0,1,2,3}The key below the list explains it all.",
+        "text": "Now all notes, resolved ones too. {0}Resolved notes are green. {1}Wordlist and Biblical Terms notes are yellow. {2}An unresolved conflict note is red. {3}Notes you have not read yet are in bold. {0,1,2,3}The key below the list explains it all.",
         "q": "What do the row colours and bold rows mean?"
       },
       "es": {
         "title": "Colores y negrita",
-        "text": "Ahora el proyecto entero, también con las notas resueltas. {0}Las notas resueltas son verdes. {1}Las notas de la lista de palabras y de términos bíblicos son amarillas. {2}Una nota de conflicto sin resolver es roja. {3}Las notas que usted aún no ha leído están en negrita. {0,1,2,3}La leyenda debajo de la lista lo explica todo.",
+        "text": "Ahora todas las notas, también las resueltas. {0}Las notas resueltas son verdes. {1}Las notas de la lista de palabras y de términos bíblicos son amarillas. {2}Una nota de conflicto sin resolver es roja. {3}Las notas que usted aún no ha leído están en negrita. {0,1,2,3}La leyenda debajo de la lista lo explica todo.",
         "q": "¿Qué significan los colores y la negrita de las filas?"
       },
       "fr": {
         "title": "Couleurs et gras",
-        "text": "Voici maintenant le projet entier, avec aussi les notes résolues. {0}Les notes résolues sont vertes. {1}Les notes de la liste de mots et des termes bibliques sont jaunes. {2}Une note de conflit non résolue est rouge. {3}Les notes que vous n'avez pas encore lues sont en gras. {0,1,2,3}La légende sous la liste explique tout cela.",
+        "text": "Voici maintenant toutes les notes, résolues comprises. {0}Les notes résolues sont vertes. {1}Les notes de la liste de mots et des termes bibliques sont jaunes. {2}Une note de conflit non résolue est rouge. {3}Les notes que vous n'avez pas encore lues sont en gras. {0,1,2,3}La légende sous la liste explique tout cela.",
         "q": "Que signifient les couleurs et le gras des lignes ?"
       }
     },
@@ -359,6 +392,72 @@
       "fr": {
         "title": "Attribuées",
         "text": "{0}Les notes sont maintenant attribuées à Rosa Admin. {1}Sans commentaire tapé, l'outil ajoute le commentaire : Attribuée à Rosa Admin."
+      }
+    },
+    {
+      "id": "s11b_tag",
+      "en": {
+        "title": "Change the tag of many notes",
+        "text": "{0}Tick the notes, {1}choose a tag, here Claridad, {2}then click Change tag of ticked. Each ticked note ends up with only that tag. Conflict, Wordlist and Biblical Terms notes keep their own tags.",
+        "q": "How do I change the tag of many notes at once?"
+      },
+      "es": {
+        "title": "Cambiar la etiqueta de muchas notas",
+        "text": "{0}Marque las notas, {1}elija una etiqueta, aquí Claridad, {2}y haga clic en Cambiar etiqueta de marcadas. Cada nota marcada queda solo con esa etiqueta. Las notas de conflicto, de la Lista de palabras y de Términos bíblicos conservan sus etiquetas.",
+        "q": "¿Cómo cambio la etiqueta de muchas notas a la vez?"
+      },
+      "fr": {
+        "title": "Changer l'étiquette de nombreuses notes",
+        "text": "{0}Cochez les notes, {1}choisissez une étiquette, ici Claridad, {2}puis cliquez sur Changer l'étiquette des cochées. Chaque note cochée n'a plus que cette étiquette. Les notes de conflit, de la Liste de mots et des Termes bibliques gardent leurs étiquettes.",
+        "q": "Comment changer l'étiquette de nombreuses notes à la fois ?"
+      }
+    },
+    {
+      "id": "s11c_tagged",
+      "en": {
+        "title": "Tag changed",
+        "text": "{0}The results list the notes that now have the tag. {1,2}The Tag filter set to Claridad finds all three."
+      },
+      "es": {
+        "title": "Etiqueta cambiada",
+        "text": "{0}Los resultados indican las notas que ahora tienen la etiqueta. {1,2}El filtro Etiqueta en Claridad encuentra las tres."
+      },
+      "fr": {
+        "title": "Étiquette changée",
+        "text": "{0}Les résultats indiquent les notes qui ont maintenant l'étiquette. {1,2}Le filtre Étiquette réglé sur Claridad les trouve toutes les trois."
+      }
+    },
+    {
+      "id": "s11d_unresolve",
+      "en": {
+        "title": "Open resolved notes again",
+        "text": "Unresolve does the opposite of Resolve. {0}With Status set to Resolved, {1}tick the notes to open again, {2}then click Unresolve ticked. Again, the tool asks first.",
+        "q": "How do I mark resolved notes as unresolved again?"
+      },
+      "es": {
+        "title": "Volver a abrir notas resueltas",
+        "text": "Marcar como no resueltas hace lo contrario de Marcar resueltas. {0}Con Estado en Resueltas, {1}marque las notas que quiere volver a abrir {2}y haga clic en Marcar como no resueltas. También aquí, la herramienta pregunta primero.",
+        "q": "¿Cómo vuelvo a marcar notas resueltas como no resueltas?"
+      },
+      "fr": {
+        "title": "Rouvrir des notes résolues",
+        "text": "Marquer comme non résolues fait l'inverse de Marquer comme résolues. {0}Avec le statut Résolues, {1}cochez les notes à rouvrir, {2}puis cliquez sur Marquer comme non résolues. Là aussi, l'outil demande d'abord.",
+        "q": "Comment marquer à nouveau des notes résolues comme non résolues ?"
+      }
+    },
+    {
+      "id": "s11e_unresolved",
+      "en": {
+        "title": "Open again",
+        "text": "{0}The notes are open again, each with the comment: Marked as unresolved. {1}No resolved notes are left in Mark 2."
+      },
+      "es": {
+        "title": "Abiertas de nuevo",
+        "text": "{0}Las notas vuelven a estar abiertas, cada una con el comentario: Marcada como no resuelta. {1}Ya no quedan notas resueltas en Marcos 2."
+      },
+      "fr": {
+        "title": "Rouvertes",
+        "text": "{0}Les notes sont de nouveau ouvertes, chacune avec le commentaire : Marquée comme non résolue. {1}Il ne reste aucune note résolue dans Marc 2."
       }
     },
     {

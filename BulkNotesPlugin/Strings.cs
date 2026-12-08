@@ -9,7 +9,7 @@ namespace BulkNotes
     public sealed class Strings
     {
         /// <summary>The tool's version: shown in the window title and reported to Paratext.</summary>
-        public const string ToolVersion = "1.9";
+        public const string ToolVersion = "1.10";
 
         /// <summary>The name Paratext stores for a note assigned to the whole team.</summary>
         public const string Team = "Team";
@@ -47,6 +47,12 @@ namespace BulkNotes
         public string ReadAny;
         public string ReadUnread;
         public string ReadRead;
+        public string TypeLabel;
+        public string TypeAll;
+        public string TypeRegular;
+        public string TypeWordlist;
+        public string TypeTerms;
+        public string TypeHidden;
         public string CreatedByLabel;
         public string CommentedByLabel;
         public string AssignedToLabel;
@@ -92,6 +98,7 @@ namespace BulkNotes
         public string ColLastDate;
         public string ColCount;
         public string ColTags;
+        public string ColTerm;
         public string ColText;
         public string StatusOpenOne;
         public string StatusResolvedOne;
@@ -100,6 +107,7 @@ namespace BulkNotes
         public string AssignedMark;
         public string ResolvedLine;
         public string AttachedTo;
+        public string AttachedTerm;
         public string GoToButton;
         public string TickAll;
         public string UntickAll;
@@ -207,6 +215,12 @@ namespace BulkNotes
             s.ReadAny = "Read or not";
             s.ReadUnread = "Unread";
             s.ReadRead = "Read";
+            s.TypeLabel = "Note type:";
+            s.TypeAll = "All notes";
+            s.TypeRegular = "Regular notes";
+            s.TypeWordlist = "Wordlist notes";
+            s.TypeTerms = "Biblical Terms notes";
+            s.TypeHidden = "{0} hidden by Note type.";
             s.CreatedByLabel = "Created by:";
             s.CommentedByLabel = "Comment by:";
             s.AssignedToLabel = "Assigned to:";
@@ -250,6 +264,7 @@ namespace BulkNotes
             s.ColLastDate = "Last comment";
             s.ColCount = "Comments";
             s.ColTags = "Tags";
+            s.ColTerm = "Word / Term";
             s.ColText = "Note";
             s.StatusOpenOne = "Unresolved";
             s.StatusResolvedOne = "Resolved";
@@ -258,6 +273,7 @@ namespace BulkNotes
             s.AssignedMark = "[assigned to {0}]";
             s.ResolvedLine = "(The note is resolved.)";
             s.AttachedTo = "Attached to the words: \"{0}\"";
+            s.AttachedTerm = "Biblical term: {0}";
             s.GoToButton = "Go to in Paratext";
             s.TickAll = "Tick all listed";
             s.UntickAll = "Untick all";
@@ -353,6 +369,12 @@ namespace BulkNotes
             s.ReadAny = "Le\u00EDdas o no";
             s.ReadUnread = "No le\u00EDdas";
             s.ReadRead = "Le\u00EDdas";
+            s.TypeLabel = "Tipo de nota:";
+            s.TypeAll = "Todas las notas";
+            s.TypeRegular = "Notas normales";
+            s.TypeWordlist = "Notas de la Lista de palabras";
+            s.TypeTerms = "Notas de T\u00E9rminos b\u00EDblicos";
+            s.TypeHidden = "{0} oculta(s) por el tipo de nota.";
             s.CreatedByLabel = "Creada por:";
             s.CommentedByLabel = "Comentario de:";
             s.AssignedToLabel = "Asignada a:";
@@ -396,6 +418,7 @@ namespace BulkNotes
             s.ColLastDate = "\u00DAltimo comentario";
             s.ColCount = "Comentarios";
             s.ColTags = "Etiquetas";
+            s.ColTerm = "Palabra / t\u00E9rmino";
             s.ColText = "Nota";
             s.StatusOpenOne = "Sin resolver";
             s.StatusResolvedOne = "Resuelta";
@@ -404,6 +427,7 @@ namespace BulkNotes
             s.AssignedMark = "[asignada a {0}]";
             s.ResolvedLine = "(La nota est\u00E1 resuelta.)";
             s.AttachedTo = "Ligada a las palabras: \"{0}\"";
+            s.AttachedTerm = "T\u00E9rmino b\u00EDblico: {0}";
             s.GoToButton = "Ir al vers\u00EDculo en Paratext";
             s.TickAll = "Marcar todas las mostradas";
             s.UntickAll = "Desmarcar todas";
@@ -499,6 +523,12 @@ namespace BulkNotes
             s.ReadAny = "Lues ou non";
             s.ReadUnread = "Non lues";
             s.ReadRead = "Lues";
+            s.TypeLabel = "Type de note :";
+            s.TypeAll = "Toutes les notes";
+            s.TypeRegular = "Notes ordinaires";
+            s.TypeWordlist = "Notes de la Liste de mots";
+            s.TypeTerms = "Notes des Termes bibliques";
+            s.TypeHidden = "{0} masqu\u00E9e(s) par le type de note.";
             s.CreatedByLabel = "Cr\u00E9\u00E9e par :";
             s.CommentedByLabel = "Commentaire de :";
             s.AssignedToLabel = "Attribu\u00E9e \u00E0 :";
@@ -542,6 +572,7 @@ namespace BulkNotes
             s.ColLastDate = "Dernier commentaire";
             s.ColCount = "Commentaires";
             s.ColTags = "\u00C9tiquettes";
+            s.ColTerm = "Mot / terme";
             s.ColText = "Note";
             s.StatusOpenOne = "Non r\u00E9solue";
             s.StatusResolvedOne = "R\u00E9solue";
@@ -550,6 +581,7 @@ namespace BulkNotes
             s.AssignedMark = "[attribu\u00E9e \u00E0 {0}]";
             s.ResolvedLine = "(La note est r\u00E9solue.)";
             s.AttachedTo = "Li\u00E9e aux mots : \u00AB {0} \u00BB";
+            s.AttachedTerm = "Terme biblique : {0}";
             s.GoToButton = "Aller au verset dans Paratext";
             s.TickAll = "Cocher toutes les notes affich\u00E9es";
             s.UntickAll = "Tout d\u00E9cocher";

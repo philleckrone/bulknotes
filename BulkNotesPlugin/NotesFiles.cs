@@ -35,6 +35,10 @@ namespace BulkNotes
             public List<int> Removed;
             /// <summary>The comment names a biblical term (&lt;BiblicalTermId&gt;).</summary>
             public bool TermId;
+            /// <summary>The term's id (&lt;BiblicalTermId&gt;), "" when none.</summary>
+            public string TermIdText = "";
+            /// <summary>&lt;ExtraHeadingInfo&gt;: lemma, language, transliteration and gloss separated by U+FFFC.</summary>
+            public string TermHeading = "";
             public int Order;
         }
 
@@ -50,6 +54,8 @@ namespace BulkNotes
             public List<int> Tags;
             public bool IsConflict;
             public bool IsBiblicalTerm;
+            public string TermId = "";
+            public string TermHeading = "";
         }
 
         private static readonly Dictionary<string, CachedFile> Cache =
@@ -85,6 +91,8 @@ namespace BulkNotes
                 t.Tags = new List<int>(info.Tags);
                 t.IsConflict = info.IsConflict;
                 t.IsBiblicalTermNote = info.IsBiblicalTerm;
+                t.TermId = info.TermId;
+                t.TermHeading = info.TermHeading;
             }
             return true;
         }
@@ -119,6 +127,10 @@ namespace BulkNotes
                 var info = new ThreadInfo();
                 info.IsConflict = string.Equals(list[0].Type, "conflict", StringComparison.OrdinalIgnoreCase);
                 info.IsBiblicalTerm = list.Any(c => c.TermId);
+                RawComment withId = list.FirstOrDefault(c => c.TermIdText.Length > 0);
+                if (withId != null) info.TermId = withId.TermIdText;
+                RawComment withHeading = list.FirstOrDefault(c => c.TermHeading.Length > 0);
+                if (withHeading != null) info.TermHeading = withHeading.TermHeading;
                 info.Tags = TagsOf(list.Select(c => c.Added).ToList(), list.Select(c => c.Removed).ToList(), info.IsConflict);
                 foreach (RawComment c in list) result[MatchKey(c.Date, c.User)] = info;
             }
@@ -212,7 +224,11 @@ namespace BulkNotes
                                     AddIds(c.Removed, r.ReadElementContentAsString());
                                     continue;
                                 case "BiblicalTermId":
-                                    if (r.ReadElementContentAsString().Trim().Length > 0) c.TermId = true;
+                                    c.TermIdText = r.ReadElementContentAsString().Trim();
+                                    if (c.TermIdText.Length > 0) c.TermId = true;
+                                    continue;
+                                case "ExtraHeadingInfo":
+                                    c.TermHeading = r.ReadElementContentAsString().Trim();
                                     continue;
                                 default:
                                     r.Skip();
